@@ -23,6 +23,6 @@ jobs:
       - run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add races.json odds_history_*.json hkjc_race_odds_query_cache.txt || true
+          git add -A
           git diff --staged --quiet || git commit -m "Auto update HKJC racing data"
           git push
