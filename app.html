@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="賽馬預測" />
+  <title>香港賽馬手機預測 App</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-10">
+
+  <!-- Sticky Mobile Header -->
+  <header class="bg-emerald-950 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-3xl mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base font-bold leading-tight">香港賽馬智能預測</h1>
+        <p id="meta-line" class="text-[11px] text-emerald-200">載入中...</p>
+      </div>
+      <button id="btn-refresh" onclick="loadData()" class="px-3 py-1.5 rounded-lg bg-amber-400 text-emerald-950 text-xs font-bold active:scale-95 transition cursor-pointer">
+        立即更新
+      </button>
+    </div>
+
+    <!-- Top Mode Tabs -->
+    <div class="max-w-3xl mx-auto px-3 pb-2 flex gap-1.5">
+      <button id="tab-btn-pred" onclick="switchView('pred')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950 cursor-pointer">逐場預測</button>
+      <button id="tab-btn-trainer" onclick="switchView('trainer')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer">練馬師分場表</button>
+      <button id="tab-btn-jockey" onclick="switchView('jockey')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer">騎師分場表</button>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-3 pt-3">
+    <!-- High Value Banner & Race Selector -->
+    <div id="hv-banner" class="mb-3"></div>
+    <div id="race-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2"></div>
+
+    <!-- Views -->
+    <div id="view-pred"></div>
+    <div id="view-trainer" class="hidden"></div>
+    <div id="view-jockey" class="hidden"></div>
+  </main>
+
+  <script>
+    let appData = null;
+    let currentView = 'pred';
+    let selectedRace = 'ALL';
+
+    function switchView(v) {
+      currentView = v;
+      ['pred', 'trainer', 'jockey'].forEach(k => {
+        document.getElementById('view-' + k).classList.toggle('hidden', k !== v);
+        const btn = document.getElementById('tab-btn-' + k);
+        btn.className = k === v
+          ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950 cursor-pointer'
+          : 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer';
+      });
+      document.getElementById('race-pills').classList.toggle('hidden', v !== 'pred');
+    }
+
+    function selectRace(rno) {
+      selectedRace = rno;
+      renderPills();
+      renderPredictions();
+    }
+
+    function renderPills() {
+      if (!appData || !appData.races) return;
+      const pills = [`<button onclick="selectRace('ALL')" class="shrink-0 px-3 py-1 rounded-full text-xs font-bold cursor-pointer ${selectedRace === 'ALL' ? 'bg-emerald-900 text-white' : 'bg-white border border-slate-300 text-slate-700'}">全部場次</button>`];
+      appData.races.forEach(r => {
+        const isSel = selectedRace === r.race_no;
+        const hv = r.is_high_value;
+        let cls = 'bg-white border border-slate-300 text-slate-700';
+        if (isSel) cls = hv ? 'bg-red-700 text-white' : 'bg-emerald-900 text-white';
+        else if (hv) cls = 'bg-red-50 border border-red-400 text-red-700';
+        pills.push(`<button onclick="selectRace(${r.race_no})" class="shrink-0 px-3 py-1 rounded-full text-xs font-bold cursor-pointer ${cls}">第${r.race_no}場${hv ? ' 🔥' : ''}</button>`);
+      });
+      document.getElementById('race-pills').innerHTML = pills.join('');
+    }
+
+    function renderBanner() {
+      const el = document.getElementById('hv-banner');
+      const races = appData.races || [];
+      const hvs = races.filter(r => r.is_high_value).map(r => `第${r.race_no}場`);
+      const hasOdds = races.some(r => r.has_live_odds);
+      if (hvs.length) {
+        el.innerHTML = `<div class="p-3 rounded-xl bg-red-50 border-2 border-red-500 text-red-900 text-xs font-bold">🔥 特別值搏場次：${hvs.join('、')}</div>`;
+      } else if (hasOdds) {
+        el.innerHTML = `<div class="p-2.5 rounded-xl bg-slate-200/80 text-slate-700 text-xs">目前各場賠率大致貼市，暫無明顯超高值搏或急跌落飛場次。</div>`;
+      } else {
+        el.innerHTML = `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">目前馬會尚未開售即時賠率（純數據評分中）。</div>`;
+      }
+    }
+
+    function renderPredictions() {
+      const container = document.getElementById('view-pred');
+      const races = (appData.races || []).filter(r => selectedRace === 'ALL' || r.race_no === selectedRace);
+      container.innerHTML = races.map(r => {
+        const rs = r.runners || [];
+        const top1 = rs[0] || {};
+        const legs = rs.slice(1, 4).map(x => `${x.no}號${x.name}`).join('、');
+        const steams = (r.steam_runners || []).map(x => `${x.no}號${x.name}(${x.steam_tag})`).join('、') || '暫無明顯落飛';
+        const isHv = r.is_high_value;
+        const borderCls = isHv ? 'border-2 border-red-600 ring-2 ring-red-200' : 'border border-slate-200';
+        const hdrCls = isHv ? 'bg-red-800' : 'bg-emerald-950';
+
+        const rows = rs.map((h, i) => {
+          const oddsTxt = h.odds > 1.0 ? h.odds.toFixed(1) : '未開';
+          const edgeTxt = h.odds > 1.0 ? `${h.edge >= 0 ? '+' : ''}${Math.round(h.edge * 100)}%` : '-';
+          const form3 = (h.form_str && h.form_str !== '-') ? h.form_str.split('/').slice(0, 3).join('/') : '-';
+          const formScoreTxt = h.form_score != null ? h.form_score.toFixed(1) : '-';
+          const finTxt = h.avg_fin_idx != null ? (h.avg_fin_idx >= 0 ? `+${h.avg_fin_idx.toFixed(2)}` : h.avg_fin_idx.toFixed(2)) : '-';
+          const timeTxt = h.avg_time_idx != null ? (h.avg_time_idx >= 0 ? `+${h.avg_time_idx.toFixed(2)}` : h.avg_time_idx.toFixed(2)) : '-';
+          const bg = i === 0 ? 'bg-emerald-50 font-semibold' : (i <= 2 ? 'bg-sky-50/40' : '');
+          const steamHtml = h.steam_tag ? `<div class="text-[10px] text-rose-600 font-bold">${h.steam_tag}</div>` : '';
+          return `
+            <tr class="border-b border-slate-100 ${bg}">
+              <td class="py-2 px-2 text-center">${i + 1}</td>
+              <td class="py-2 px-1.5 text-center font-bold">${h.no}</td>
+              <td class="py-2 px-2 whitespace-nowrap font-semibold">${h.name}<div class="text-[10px] font-normal text-slate-500">${h.jockey}/${h.trainer} · ${h.draw}檔</div></td>
+              <td class="py-2 px-1.5 text-center font-mono text-[11px] whitespace-nowrap">${form3}</td>
+              <td class="py-2 px-1.5 text-right font-mono text-[11px] text-slate-700">${formScoreTxt}</td>
+              <td class="py-2 px-1.5 text-right font-mono text-[11px] ${h.avg_fin_idx > 0 ? 'text-emerald-700 font-bold' : 'text-slate-500'}">${finTxt}</td>
+              <td class="py-2 px-1.5 text-right font-mono text-[11px] ${h.avg_time_idx > 0 ? 'text-sky-700 font-bold' : 'text-slate-500'}">${timeTxt}</td>
+              <td class="py-2 px-2 text-right font-mono whitespace-nowrap">${oddsTxt}${steamHtml}</td>
+              <td class="py-2 px-2 text-right font-bold text-emerald-800">${h.total_score.toFixed(1)}</td>
+              <td class="py-2 px-2 text-right text-[11px]">${edgeTxt}</td>
+            </tr>`;
+        }).join('');
+
+        return `
+          <section class="bg-white rounded-xl ${borderCls} shadow-sm overflow-hidden mb-4">
+            <div class="${hdrCls} text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div class="font-bold text-sm">第${r.race_no}場 · ${r.venue_zh} ${r.surface} ${r.distance}米</div>
+              ${isHv ? `<span class="px-2 py-0.5 rounded-full bg-amber-300 text-red-950 text-[10px] font-bold">🔥 ${r.value_reason}</span>` : ''}
+            </div>
+            <div class="p-3 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div class="bg-white p-2.5 rounded-lg border border-emerald-200">
+                <div class="text-[11px] text-emerald-700 font-bold">重心膽 + Q/QP 1膽3腳</div>
+                <div class="font-bold text-slate-900 mt-0.5">膽：${top1.no}號 ${top1.name} (${(top1.model_prob * 100).toFixed(1)}%)</div>
+                <div class="text-slate-600 mt-0.5">腳：${legs}</div>
+              </div>
+              <div class="bg-white p-2.5 rounded-lg border border-amber-200">
+                <div class="text-[11px] text-amber-700 font-bold">落飛異動監察</div>
+                <div class="text-rose-700 font-medium mt-0.5">${steams}</div>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-600 border-b border-slate-200 text-[11px]">
+                    <th class="py-1.5 px-2 text-center">#</th>
+                    <th class="py-1.5 px-1.5 text-center">號</th>
+                    <th class="py-1.5 px-2">馬名 / 騎練檔</th>
+                    <th class="py-1.5 px-1.5 text-center whitespace-nowrap">近3仗</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">往績分</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">末段</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">總時間</th>
+                    <th class="py-1.5 px-2 text-right whitespace-nowrap">賠率</th>
+                    <th class="py-1.5 px-2 text-right whitespace-nowrap">綜合分</th>
+                    <th class="py-1.5 px-2 text-right">值博</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </section>`;
+      }).join('');
+    }
+
+    function renderMatrix(targetId, matrixHtml) {
+      document.getElementById(targetId).innerHTML = matrixHtml || '<div class="p-6 text-center text-xs text-slate-500">暫無分場表資料</div>';
+    }
+
+    async function loadData() {
+      const btn = document.getElementById('btn-refresh');
+      btn.textContent = '更新中...';
+      try {
+        const res = await fetch('races.json?t=' + Date.now());
+        if (!res.ok) throw new Error('尚未生成資料');
+        appData = await res.json();
+        document.getElementById('meta-line').textContent = `${appData.date_slash} ${appData.venue_zh} · 更新：${appData.updated_at} (快照 ${appData.snap_count} 次)`;
+        renderBanner();
+        renderPills();
+        renderPredictions();
+        renderMatrix('view-trainer', appData.trainer_matrix_html);
+        renderMatrix('view-jockey', appData.jockey_matrix_html);
+      } catch (e) {
+        document.getElementById('meta-line').textContent = '等待雲端首次抓取數據...';
+        document.getElementById('view-pred').innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-sm text-slate-600 border border-slate-200">尚未搵到 <code>races.json</code>，請先喺 GitHub Actions 執行一次更新。</div>`;
+      } finally {
+        btn.textContent = '立即更新';
+      }
+    }
+
+    loadData();
+    setInterval(loadData, 300000);
+  </script>
+</body>
+</html>
