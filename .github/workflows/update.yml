@@ -1,0 +1,28 @@
+name: Auto Update HKJC Racing Data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 10-15 * * 3'
+    - cron: '*/5 4-10 * * 0,6'
+    - cron: '0 11-15 * * 2,6'
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests beautifulsoup4 openpyxl
+      - run: python update_data.py
+      - run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add races.json odds_history_*.json hkjc_race_odds_query_cache.txt || true
+          git diff --staged --quiet || git commit -m "Auto update HKJC racing data"
+          git push
