@@ -111,6 +111,8 @@
         const hdrCls = isHv ? 'bg-red-800' : 'bg-emerald-950';
 
         const rows = rs.map((h, i) => {
+          const openVal = (h.first_odds && h.first_odds > 1.0) ? h.first_odds : (h.odds > 1.0 ? h.odds : 0);
+          const openTxt = openVal > 1.0 ? openVal.toFixed(1) : '未開';
           const oddsTxt = h.odds > 1.0 ? h.odds.toFixed(1) : '未開';
           const edgeTxt = h.odds > 1.0 ? `${h.edge >= 0 ? '+' : ''}${Math.round(h.edge * 100)}%` : '-';
           const form3 = (h.form_str && h.form_str !== '-') ? h.form_str.split('/').slice(0, 3).join('/') : '-';
@@ -128,6 +130,7 @@
               <td class="py-2 px-1.5 text-right font-mono text-[11px] text-slate-700">${formScoreTxt}</td>
               <td class="py-2 px-1.5 text-right font-mono text-[11px] ${h.avg_fin_idx > 0 ? 'text-emerald-700 font-bold' : 'text-slate-500'}">${finTxt}</td>
               <td class="py-2 px-1.5 text-right font-mono text-[11px] ${h.avg_time_idx > 0 ? 'text-sky-700 font-bold' : 'text-slate-500'}">${timeTxt}</td>
+              <td class="py-2 px-1.5 text-right font-mono text-slate-500 whitespace-nowrap">${openTxt}</td>
               <td class="py-2 px-2 text-right font-mono whitespace-nowrap">${oddsTxt}${steamHtml}</td>
               <td class="py-2 px-2 text-right font-bold text-emerald-800">${h.total_score.toFixed(1)}</td>
               <td class="py-2 px-2 text-right text-[11px]">${edgeTxt}</td>
@@ -162,7 +165,8 @@
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">往績分</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">末段</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">總時間</th>
-                    <th class="py-1.5 px-2 text-right whitespace-nowrap">賠率</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">開飛</th>
+                    <th class="py-1.5 px-2 text-right whitespace-nowrap">現賠率</th>
                     <th class="py-1.5 px-2 text-right whitespace-nowrap">綜合分</th>
                     <th class="py-1.5 px-2 text-right">值博</th>
                   </tr>
