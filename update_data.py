@@ -275,7 +275,7 @@ def fetch_race_card(date_slash: str, venue: str, race_no: int) -> dict | None:
     idx_jockey = find_col(["騎師"])
     idx_draw = find_col(["檔位"])
     idx_trainer = find_col(["練馬師"])
-    idx_rtg = find_col(["評分"])
+    idx_rtg = next((i for i, h in enumerate(header_cells) if "評分" in h and "+/-" not in h and "變化" not in h), -1)
     idx_priority = find_col(["優先", "正選", "後備"])
 
     date_dash = date_slash.replace("/", "-")
@@ -407,11 +407,18 @@ def load_local_excel_metrics(out_dir: str) -> dict:
                     tc_runs = float(row[idx["同程出賽"]] or 0) if "同程出賽" in idx else 0.0
                     tc_wins = float(row[idx["同程勝"]] or 0) if "同程勝" in idx else 0.0
                     tc_top3 = float(row[idx["同程前3"]] or 0) if "同程前3" in idx else 0.0
+                    rtg_val = None
+                    if "現評分" in idx and row[idx["現評分"]] not in (None, "", "-", "--"):
+                        try:
+                            rtg_val = float(row[idx["現評分"]])
+                        except (TypeError, ValueError):
+                            pass
                     by_name.setdefault(hname, {})
                     by_name[hname].update({
                         "tc_runs": tc_runs,
                         "tc_wins": tc_wins,
                         "tc_top3": tc_top3,
+                        "rating": rtg_val,
                     })
 
             # 2) 讀取「往績-完整」或「往績」的末段指數（標準末段 - 末段）
@@ -588,6 +595,11 @@ def score_and_predict_race(race: dict, excel_metrics: dict | None = None) -> dic
         w = {"odds": 0.00, "form": 0.36, "fin": 0.14, "time": 0.14, "draw": 0.17, "rating": 0.11, "weight": 0.08}
     else:
         w = {"odds": 0.00, "form": 0.50, "fin": 0.00, "time": 0.00, "draw": 0.22, "rating": 0.18, "weight": 0.10}
+
+    for r in runners:
+        xm_r = (excel_metrics or {}).get(r["name"], {})
+        if xm_r.get("rating") is not None:
+            r["rating"] = xm_r["rating"]
 
     ratings = [r["rating"] for r in runners]
     min_r, max_r = min(ratings), max(ratings)
