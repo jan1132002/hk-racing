@@ -113,7 +113,10 @@
         const rows = rs.map((h, i) => {
           const oddsTxt = h.odds > 1.0 ? h.odds.toFixed(1) : '未開';
           const edgeTxt = h.odds > 1.0 ? `${h.edge >= 0 ? '+' : ''}${Math.round(h.edge * 100)}%` : '-';
+          const form3 = (h.form_str && h.form_str !== '-') ? h.form_str.split('/').slice(0, 3).join('/') : '-';
+          const formScoreTxt = h.form_score != null ? h.form_score.toFixed(1) : '-';
           const finTxt = h.avg_fin_idx != null ? (h.avg_fin_idx >= 0 ? `+${h.avg_fin_idx.toFixed(2)}` : h.avg_fin_idx.toFixed(2)) : '-';
+          const timeTxt = h.avg_time_idx != null ? (h.avg_time_idx >= 0 ? `+${h.avg_time_idx.toFixed(2)}` : h.avg_time_idx.toFixed(2)) : '-';
           const bg = i === 0 ? 'bg-emerald-50 font-semibold' : (i <= 2 ? 'bg-sky-50/40' : '');
           const steamHtml = h.steam_tag ? `<div class="text-[10px] text-rose-600 font-bold">${h.steam_tag}</div>` : '';
           return `
@@ -121,9 +124,11 @@
               <td class="py-2 px-2 text-center">${i + 1}</td>
               <td class="py-2 px-1.5 text-center font-bold">${h.no}</td>
               <td class="py-2 px-2 whitespace-nowrap font-semibold">${h.name}<div class="text-[10px] font-normal text-slate-500">${h.jockey}/${h.trainer} · ${h.draw}檔</div></td>
-              <td class="py-2 px-1.5 text-center font-mono text-[11px]">${h.form_str}</td>
+              <td class="py-2 px-1.5 text-center font-mono text-[11px] whitespace-nowrap">${form3}</td>
+              <td class="py-2 px-1.5 text-right font-mono text-[11px] text-slate-700">${formScoreTxt}</td>
               <td class="py-2 px-1.5 text-right font-mono text-[11px] ${h.avg_fin_idx > 0 ? 'text-emerald-700 font-bold' : 'text-slate-500'}">${finTxt}</td>
-              <td class="py-2 px-2 text-right font-mono">${oddsTxt}${steamHtml}</td>
+              <td class="py-2 px-1.5 text-right font-mono text-[11px] ${h.avg_time_idx > 0 ? 'text-sky-700 font-bold' : 'text-slate-500'}">${timeTxt}</td>
+              <td class="py-2 px-2 text-right font-mono whitespace-nowrap">${oddsTxt}${steamHtml}</td>
               <td class="py-2 px-2 text-right font-bold text-emerald-800">${h.total_score.toFixed(1)}</td>
               <td class="py-2 px-2 text-right text-[11px]">${edgeTxt}</td>
             </tr>`;
@@ -153,10 +158,12 @@
                     <th class="py-1.5 px-2 text-center">#</th>
                     <th class="py-1.5 px-1.5 text-center">號</th>
                     <th class="py-1.5 px-2">馬名 / 騎練檔</th>
-                    <th class="py-1.5 px-1.5 text-center">近績</th>
-                    <th class="py-1.5 px-1.5 text-right">末段</th>
-                    <th class="py-1.5 px-2 text-right">賠率</th>
-                    <th class="py-1.5 px-2 text-right">評分</th>
+                    <th class="py-1.5 px-1.5 text-center whitespace-nowrap">近3仗</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">往績分</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">末段</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">總時間</th>
+                    <th class="py-1.5 px-2 text-right whitespace-nowrap">賠率</th>
+                    <th class="py-1.5 px-2 text-right whitespace-nowrap">綜合分</th>
                     <th class="py-1.5 px-2 text-right">值博</th>
                   </tr>
                 </thead>
