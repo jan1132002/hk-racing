@@ -47,22 +47,28 @@ def parse_recent_form_score(form_str: str) -> float:
     parts = [p.strip() for p in re.split(r"[/\-\s]+", form_str.strip()) if p.strip()]
     if not parts:
         return 55.0
-    weights = [1.0, 0.8, 0.65, 0.5, 0.4, 0.3]
+    # 加重近3仗比例（近3仗佔約82%，第4-6仗佔約18%）
+    weights = [1.4, 1.1, 0.85, 0.35, 0.25, 0.15]
     total_w = 0.0
     total_s = 0.0
+    top3_bonus = 0.0
     for idx, p in enumerate(parts[:6]):
         w = weights[idx]
         m = re.match(r"^(\d+)", p)
         if m:
             pos = int(m.group(1))
-            # 第1名=98分, 第2名=86分, 第3名=76分, 第4名=66分...
+            # 第1名=100分, 第2名=88.5分, 第3名=77分, 第4名=65.5分...
             score = max(20.0, 100.0 - (pos - 1) * 11.5)
+            # 近3仗入前3甲額外加分（第1名+4、第2名+3、第3名+2）
+            if idx < 3 and pos <= 3:
+                top3_bonus += {1: 4.0, 2: 3.0, 3: 2.0}[pos]
         else:
             # 退出/墮馬/未完賽等
             score = 35.0
         total_s += score * w
         total_w += w
-    return round(total_s / total_w, 1) if total_w > 0 else 55.0
+    base = (total_s / total_w) if total_w > 0 else 55.0
+    return round(min(100.0, base + top3_bonus), 1)
 
 
 def compute_draw_score(draw: int, total_runners: int, venue: str, course: str, distance: int, surface: str) -> float:
