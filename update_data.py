@@ -370,7 +370,21 @@ def fetch_race_card(date_slash: str, venue: str, race_no: int) -> dict | None:
 
 def load_local_excel_metrics(out_dir: str) -> dict:
     """自動掃描同資料夾內的新版 Excel（如 AI問答*.xlsx），讀取同程實績與近3仗末段指數（最後400米 vs 標準末段）。"""
-    xlsx_files = sorted(glob.glob(os.path.join(out_dir, "*.xlsx")), key=os.path.getmtime, reverse=True)
+    def _excel_sort_key(p: str):
+        fn = os.path.basename(p)
+        m = re.search(r"(\d{1,2})[-_/](\d{1,2})[-_/](\d{4})", fn)
+        if m:
+            d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            if 1 <= mo <= 12 and 1 <= d <= 31:
+                return (1, y * 10000 + mo * 100 + d, os.path.getmtime(p))
+        m2 = re.search(r"(\d{4})[年\-_/](\d{1,2})[月\-_/](\d{1,2})", fn)
+        if m2:
+            y, mo, d = int(m2.group(1)), int(m2.group(2)), int(m2.group(3))
+            if 1 <= mo <= 12 and 1 <= d <= 31:
+                return (1, y * 10000 + mo * 100 + d, os.path.getmtime(p))
+        return (0, 0, os.path.getmtime(p))
+
+    xlsx_files = sorted(glob.glob(os.path.join(out_dir, "*.xlsx")), key=_excel_sort_key, reverse=True)
     if not xlsx_files:
         return {"source": None, "by_name": {}}
 
