@@ -3,6 +3,7 @@ name: Auto Update HKJC Racing Data
 on:
   workflow_dispatch:
   schedule:
+    - cron: '*/30 4-10 * * 2,5'
     - cron: '0 5,9,13 * * *'
     - cron: '*/5 10-15 * * 3'
     - cron: '*/5 4-10 * * 0,6'
