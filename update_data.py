@@ -461,6 +461,7 @@ def load_local_excel_metrics(out_dir: str) -> dict:
                     return None
 
             runs_by_horse = {}
+            last_win_by_horse = {}
             for row in rows_iter:
                 if not row or idx.get("馬名") is None:
                     continue
@@ -500,6 +501,21 @@ def load_local_excel_metrics(out_dir: str) -> dict:
                     if time_val is not None:
                         runs_by_horse[hname]["time"].append(time_val)
 
+                # 紀錄最近一次贏馬時的評分
+                pos_raw = str(row[idx["名次"]] or "").strip() if "名次" in idx else ""
+                if pos_raw in ("1", "01", "1.0") and "評分" in idx and row[idx["評分"]] not in (None, "", "-", "--"):
+                    try:
+                        win_rtg = float(row[idx["評分"]])
+                        ago_raw = row[idx["上幾仗"]] if "上幾仗" in idx else None
+                        try:
+                            ago_n = int(float(str(ago_raw)))
+                        except (TypeError, ValueError):
+                            ago_n = 999
+                        if hname not in last_win_by_horse or ago_n < last_win_by_horse[hname][0]:
+                            last_win_by_horse[hname] = (ago_n, win_rtg)
+                    except (TypeError, ValueError):
+                        pass
+
             for hname, dvals in runs_by_horse.items():
                 by_name.setdefault(hname, {})
                 if dvals["fin"]:
@@ -509,6 +525,10 @@ def load_local_excel_metrics(out_dir: str) -> dict:
                 if dvals["time"]:
                     r3_time = dvals["time"][:3]
                     by_name[hname]["avg_time_idx"] = round(sum(r3_time) / len(r3_time), 2)
+
+            for hname, (_, win_rtg) in last_win_by_horse.items():
+                by_name.setdefault(hname, {})
+                by_name[hname]["last_win_rating"] = win_rtg
 
             wb.close()
             if by_name:
@@ -639,6 +659,7 @@ def score_and_predict_race(race: dict, excel_metrics: dict | None = None) -> dic
         tc_bonus = min(15.0, xm.get("tc_wins", 0.0) * 6.0 + xm.get("tc_top3", 0.0) * 2.0)
         s_form = min(100.0, r["form_score"] + tc_bonus)
 
+        r["last_win_rating"] = xm.get("last_win_rating")
         avg_fin = xm.get("avg_fin_idx")
         r["avg_fin_idx"] = avg_fin
         s_fin = min(100.0, max(15.0, 55.0 + avg_fin * 35.0)) if avg_fin is not None else 50.0

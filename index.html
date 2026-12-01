@@ -121,11 +121,17 @@
           const timeTxt = h.avg_time_idx != null ? (h.avg_time_idx >= 0 ? `+${h.avg_time_idx.toFixed(2)}` : h.avg_time_idx.toFixed(2)) : '-';
           const bg = i === 0 ? 'bg-emerald-50 font-semibold' : (i <= 2 ? 'bg-sky-50/40' : '');
           const steamHtml = h.steam_tag ? `<div class="text-[10px] text-rose-600 font-bold">${h.steam_tag}</div>` : '';
+          let rtgArrow = '';
+          if (h.last_win_rating != null) {
+            if (h.rating > h.last_win_rating) rtgArrow = '<span class="text-rose-600 font-bold">↑</span>';
+            else if (h.rating < h.last_win_rating) rtgArrow = '<span class="text-emerald-700 font-bold">↓</span>';
+          }
+          const rtgTxt = h.rating != null ? ` · 評${Math.round(h.rating)}${rtgArrow}` : '';
           return `
             <tr class="border-b border-slate-100 ${bg}">
               <td class="py-2 px-2 text-center">${i + 1}</td>
               <td class="py-2 px-1.5 text-center font-bold">${h.no}</td>
-              <td class="py-2 px-2 whitespace-nowrap font-semibold">${h.name}<div class="text-[10px] font-normal text-slate-500">${h.jockey}/${h.trainer} · ${h.draw}檔</div></td>
+              <td class="py-2 px-2 whitespace-nowrap font-semibold">${h.name}<div class="text-[10px] font-normal text-slate-500">${h.jockey}/${h.trainer} · ${h.draw}檔${rtgTxt}</div></td>
               <td class="py-2 px-1.5 text-center font-mono text-[11px] whitespace-nowrap">${form3}</td>
               <td class="py-2 px-1.5 text-right font-mono text-[11px] text-slate-700">${formScoreTxt}</td>
               <td class="py-2 px-1.5 text-right font-mono text-[11px] ${h.avg_fin_idx > 0 ? 'text-emerald-700 font-bold' : 'text-slate-500'}">${finTxt}</td>
