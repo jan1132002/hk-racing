@@ -1,6 +1,9 @@
 name: Auto Update HKJC Racing Data
 
 on:
+  push:
+    paths:
+      - '*.xlsx'
   workflow_dispatch:
   schedule:
     - cron: '*/30 4-10 * * 2,5'
