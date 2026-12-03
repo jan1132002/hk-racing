@@ -131,7 +131,7 @@
             <tr class="border-b border-slate-100 ${bg}">
               <td class="py-2 px-2 text-center">${i + 1}</td>
               <td class="py-2 px-1.5 text-center font-bold">${h.no}</td>
-              <td class="py-2 px-2 whitespace-nowrap font-semibold">${h.name}<div class="text-[10px] font-normal text-slate-500">${h.jockey}/${h.trainer} · ${h.draw}檔${rtgTxt}</div></td>
+              <td class="py-2 px-2 whitespace-nowrap font-semibold">${h.name}<div class="text-[10px] font-normal text-slate-500">${h.jockey}/${h.trainer} · ${h.draw}檔${rtgTxt}${h.running_style ? ` · ${h.running_style}` : ''}</div></td>
               <td class="py-2 px-1.5 text-center font-mono text-[11px] whitespace-nowrap">${form3}</td>
               <td class="py-2 px-1.5 text-right font-mono text-[11px] text-slate-700">${formScoreTxt}</td>
               <td class="py-2 px-1.5 text-right font-mono text-[11px] ${h.avg_fin_idx > 0 ? 'text-emerald-700 font-bold' : 'text-slate-500'}">${finTxt}</td>
@@ -146,7 +146,7 @@
         return `
           <section class="bg-white rounded-xl ${borderCls} shadow-sm overflow-hidden mb-4">
             <div class="${hdrCls} text-white px-3.5 py-2.5 flex items-center justify-between gap-2">
-              <div class="font-bold text-sm">第${r.race_no}場 · ${r.venue_zh} ${r.surface} ${r.distance}米</div>
+              <div class="font-bold text-sm">第${r.race_no}場 · ${r.venue_zh} ${r.surface} ${r.distance}米${r.pace_label ? ` <span class="ml-1 text-[10px] font-normal bg-white/15 px-1.5 py-0.5 rounded">${r.pace_label}</span>` : ''}</div>
               ${isHv ? `<span class="px-2 py-0.5 rounded-full bg-amber-300 text-red-950 text-[10px] font-bold">🔥 ${r.value_reason}</span>` : ''}
             </div>
             <div class="p-3 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">

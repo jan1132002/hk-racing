@@ -433,12 +433,19 @@ def load_local_excel_metrics(out_dir: str) -> dict:
                             rtg_val = float(row[idx["現評分"]])
                         except (TypeError, ValueError):
                             pass
+                    age_val = None
+                    if "馬齡" in idx and row[idx["馬齡"]] not in (None, "", "-", "--"):
+                        try:
+                            age_val = int(float(str(row[idx["馬齡"]])))
+                        except (TypeError, ValueError):
+                            pass
                     by_name.setdefault(hname, {})
                     by_name[hname].update({
                         "tc_runs": tc_runs,
                         "tc_wins": tc_wins,
                         "tc_top3": tc_top3,
                         "rating": rtg_val,
+                        "age": age_val,
                     })
 
             # 2) 讀取「往績-完整」或「往績」的末段指數（標準末段 - 末段）
@@ -462,6 +469,9 @@ def load_local_excel_metrics(out_dir: str) -> dict:
 
             runs_by_horse = {}
             last_win_by_horse = {}
+            peak_top3_by_horse = {}
+            pos1_by_horse = {}
+            hidden_by_horse = {}
             for row in rows_iter:
                 if not row or idx.get("馬名") is None:
                     continue
@@ -501,20 +511,57 @@ def load_local_excel_metrics(out_dir: str) -> dict:
                     if time_val is not None:
                         runs_by_horse[hname]["time"].append(time_val)
 
-                # 紀錄最近一次贏馬時的評分
+                # 紀錄最近一次贏馬評分、巔峰入三甲評分、早段走位及上仗隱蔽賽績
                 pos_raw = str(row[idx["名次"]] or "").strip() if "名次" in idx else ""
-                if pos_raw in ("1", "01", "1.0") and "評分" in idx and row[idx["評分"]] not in (None, "", "-", "--"):
+                pos_int = None
+                try:
+                    pos_int = int(float(pos_raw))
+                except (TypeError, ValueError):
+                    pass
+
+                if "評分" in idx and row[idx["評分"]] not in (None, "", "-", "--"):
                     try:
-                        win_rtg = float(row[idx["評分"]])
-                        ago_raw = row[idx["上幾仗"]] if "上幾仗" in idx else None
-                        try:
-                            ago_n = int(float(str(ago_raw)))
-                        except (TypeError, ValueError):
-                            ago_n = 999
-                        if hname not in last_win_by_horse or ago_n < last_win_by_horse[hname][0]:
-                            last_win_by_horse[hname] = (ago_n, win_rtg)
+                        hist_rtg = float(row[idx["評分"]])
+                        if pos_int is not None and pos_int <= 3:
+                            if hname not in peak_top3_by_horse or hist_rtg > peak_top3_by_horse[hname]:
+                                peak_top3_by_horse[hname] = hist_rtg
+                        if pos_int == 1:
+                            ago_raw = row[idx["上幾仗"]] if "上幾仗" in idx else None
+                            try:
+                                ago_n = int(float(str(ago_raw)))
+                            except (TypeError, ValueError):
+                                ago_n = 999
+                            if hname not in last_win_by_horse or ago_n < last_win_by_horse[hname][0]:
+                                last_win_by_horse[hname] = (ago_n, hist_rtg)
                     except (TypeError, ValueError):
                         pass
+
+                if "走位1段" in idx and row[idx["走位1段"]] not in (None, "", "-", "--"):
+                    try:
+                        p1 = int(float(str(row[idx["走位1段"]])))
+                        if 1 <= p1 <= 14:
+                            pos1_by_horse.setdefault(hname, []).append(p1)
+                    except (TypeError, ValueError):
+                        pass
+
+                ago_raw = row[idx["上幾仗"]] if "上幾仗" in idx else None
+                try:
+                    is_last_run = int(float(str(ago_raw))) == 1
+                except (TypeError, ValueError):
+                    is_last_run = False
+                if is_last_run:
+                    notes = []
+                    if "上仗落飛" in idx and row[idx["上仗落飛"]] not in (None, "", "-", "--"):
+                        try:
+                            last_drop = float(row[idx["上仗落飛"]])
+                            if last_drop <= -0.20 and ((pos_int is not None and pos_int <= 6) or (fin_val is not None and fin_val >= 0.25)):
+                                notes.append("上仗落飛")
+                        except (TypeError, ValueError):
+                            pass
+                    if fin_val is not None and fin_val >= 0.45 and (pos_int is None or pos_int > 3):
+                        notes.append("上仗強末段")
+                    if notes:
+                        hidden_by_horse[hname] = notes
 
             for hname, dvals in runs_by_horse.items():
                 by_name.setdefault(hname, {})
@@ -529,6 +576,21 @@ def load_local_excel_metrics(out_dir: str) -> dict:
             for hname, (_, win_rtg) in last_win_by_horse.items():
                 by_name.setdefault(hname, {})
                 by_name[hname]["last_win_rating"] = win_rtg
+
+            for hname, pk_rtg in peak_top3_by_horse.items():
+                by_name.setdefault(hname, {})
+                by_name[hname]["peak_top3_rating"] = pk_rtg
+
+            for hname, p1s in pos1_by_horse.items():
+                r5 = p1s[:5]
+                avg_p1 = sum(r5) / len(r5)
+                style = "前領" if avg_p1 <= 2.6 else ("跟前" if avg_p1 <= 6.2 else "後上")
+                by_name.setdefault(hname, {})
+                by_name[hname]["running_style"] = style
+
+            for hname, notes in hidden_by_horse.items():
+                by_name.setdefault(hname, {})
+                by_name[hname]["hidden_notes"] = notes
 
             wb.close()
             if by_name:
@@ -636,10 +698,34 @@ def score_and_predict_race(race: dict, excel_metrics: dict | None = None) -> dic
     else:
         w = {"odds": 0.00, "form": 0.50, "fin": 0.00, "time": 0.00, "draw": 0.22, "rating": 0.18, "weight": 0.10}
 
+    front_cnt = 0
+    style_cnt = 0
     for r in runners:
         xm_r = (excel_metrics or {}).get(r["name"], {})
         if xm_r.get("rating") is not None:
             r["rating"] = xm_r["rating"]
+        r["age"] = xm_r.get("age")
+        r["running_style"] = xm_r.get("running_style", "")
+        r["peak_top3_rating"] = xm_r.get("peak_top3_rating")
+        r["hidden_notes"] = xm_r.get("hidden_notes", [])
+        if r["running_style"]:
+            style_cnt += 1
+            if r["running_style"] == "前領":
+                front_cnt += 1
+
+    if style_cnt >= 4:
+        if front_cnt >= 3:
+            pace_scenario = "FAST"
+            race["pace_label"] = f"⚡ 快步速 ({front_cnt}匹前領 · 利後上)"
+        elif front_cnt <= 1:
+            pace_scenario = "SLOW"
+            race["pace_label"] = f"🐢 慢步速 ({front_cnt}匹前領 · 利放頭跟前)"
+        else:
+            pace_scenario = "TRUE"
+            race["pace_label"] = f"⚖️ 均速 ({front_cnt}匹前領)"
+    else:
+        pace_scenario = "UNKNOWN"
+        race["pace_label"] = ""
 
     ratings = [r["rating"] for r in runners]
     min_r, max_r = min(ratings), max(ratings)
@@ -673,6 +759,39 @@ def score_and_predict_race(race: dict, excel_metrics: dict | None = None) -> dic
         s_rating = ((r["rating"] - min_r) / r_span) * 80.0 + 20.0
         s_weight = (1.0 - (r["weight"] - min_wt) / wt_span) * 80.0 + 20.0
 
+        # 步速、年齡評分與上仗隱蔽賽績微調
+        pace_adj = 0.0
+        st = r.get("running_style", "")
+        if pace_scenario == "FAST":
+            if st == "後上":
+                pace_adj += 2.2 + (0.8 if (avg_fin is not None and avg_fin >= 0.20) else 0.0)
+            elif st == "前領" and r["draw"] > 8:
+                pace_adj -= 2.5
+        elif pace_scenario == "SLOW":
+            if st == "前領":
+                pace_adj += 2.2
+            elif st == "跟前" and r["draw"] <= 5:
+                pace_adj += 1.6
+
+        age_adj = 0.0
+        age_v = r.get("age")
+        pk_rtg = r.get("peak_top3_rating")
+        if age_v is not None:
+            if 3 <= age_v <= 5:
+                age_adj += 1.2
+            elif age_v >= 6 and pk_rtg is not None:
+                if r["rating"] <= pk_rtg - 5:
+                    age_adj += 1.8
+                elif r["rating"] >= pk_rtg + 3:
+                    age_adj -= 1.8
+
+        hidden_adj = 0.0
+        hnotes = r.get("hidden_notes") or []
+        if "上仗落飛" in hnotes:
+            hidden_adj += 1.5
+        if "上仗強末段" in hnotes:
+            hidden_adj += 1.0
+
         total = (
             s_odds * w["odds"]
             + s_form * w["form"]
@@ -681,9 +800,12 @@ def score_and_predict_race(race: dict, excel_metrics: dict | None = None) -> dic
             + s_draw * w["draw"]
             + s_rating * w["rating"]
             + s_weight * w["weight"]
+            + pace_adj
+            + age_adj
+            + hidden_adj
         )
         r["s_draw"] = s_draw
-        r["total_score"] = round(total, 1)
+        r["total_score"] = round(max(10.0, min(99.0, total)), 1)
 
     max_score = max(r["total_score"] for r in runners)
     temp = 20.0
