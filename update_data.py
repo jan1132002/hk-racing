@@ -43,10 +43,10 @@ HKJC_GRAPHQL_URL = "https://info.cld.hkjc.com/graphql/base/"
 def parse_recent_form_score(form_str: str) -> float:
     """根據 HKJC「6次近績」(例如 '1/3/2/5/8/4') 計算往績分數 (0-100)。"""
     if not form_str or form_str.strip() in ("-", "--", ""):
-        return 55.0
+        return 40.0
     parts = [p.strip() for p in re.split(r"[/\-\s]+", form_str.strip()) if p.strip()]
     if not parts:
-        return 55.0
+        return 40.0
     # 加重近3仗比例（近3仗佔約82%，第4-6仗佔約18%）
     weights = [1.4, 1.1, 0.85, 0.35, 0.25, 0.15]
     total_w = 0.0
