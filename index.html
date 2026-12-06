@@ -29,10 +29,12 @@
     </div>
 
     <!-- Top Mode Tabs -->
-    <div class="max-w-3xl mx-auto px-3 pb-2 flex gap-1.5">
-      <button id="tab-btn-pred" onclick="switchView('pred')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950 cursor-pointer">逐場預測</button>
-      <button id="tab-btn-trainer" onclick="switchView('trainer')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer">練馬師分場表</button>
-      <button id="tab-btn-jockey" onclick="switchView('jockey')" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer">騎師分場表</button>
+    <div class="max-w-3xl mx-auto px-3 pb-2 flex gap-1.5 overflow-x-auto no-scrollbar">
+      <button id="tab-btn-pred" onclick="switchView('pred')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950 cursor-pointer">逐場預測</button>
+      <button id="tab-btn-trainer" onclick="switchView('trainer')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer">練馬師分場表</button>
+      <button id="tab-btn-jockey" onclick="switchView('jockey')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer">騎師分場表</button>
+      <button id="tab-btn-jt" onclick="switchView('jt')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer">騎練統計表</button>
+      <button id="tab-btn-pro" onclick="switchView('pro')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer">實力馬排名表</button>
     </div>
   </header>
 
@@ -45,6 +47,8 @@
     <div id="view-pred"></div>
     <div id="view-trainer" class="hidden"></div>
     <div id="view-jockey" class="hidden"></div>
+    <div id="view-jt" class="hidden"></div>
+    <div id="view-pro" class="hidden"></div>
   </main>
 
   <script>
@@ -54,12 +58,12 @@
 
     function switchView(v) {
       currentView = v;
-      ['pred', 'trainer', 'jockey'].forEach(k => {
+      ['pred', 'trainer', 'jockey', 'jt', 'pro'].forEach(k => {
         document.getElementById('view-' + k).classList.toggle('hidden', k !== v);
         const btn = document.getElementById('tab-btn-' + k);
         btn.className = k === v
-          ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950 cursor-pointer'
-          : 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer';
+          ? 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-950 cursor-pointer'
+          : 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-900 text-emerald-100 cursor-pointer';
       });
       document.getElementById('race-pills').classList.toggle('hidden', v !== 'pred');
     }
@@ -201,6 +205,8 @@
         renderPredictions();
         renderMatrix('view-trainer', appData.trainer_matrix_html);
         renderMatrix('view-jockey', appData.jockey_matrix_html);
+        renderMatrix('view-jt', appData.jt_combo_html);
+        renderMatrix('view-pro', appData.pro_rank_html);
       } catch (e) {
         document.getElementById('meta-line').textContent = '等待雲端首次抓取數據...';
         document.getElementById('view-pred').innerHTML = `<div class="bg-white rounded-xl p-6 text-center text-sm text-slate-600 border border-slate-200">尚未搵到 <code>races.json</code>，請先喺 GitHub Actions 執行一次更新。</div>`;

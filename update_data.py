@@ -11,6 +11,7 @@
 import csv
 import datetime
 import glob
+import io
 import json
 import math
 import os
@@ -392,7 +393,7 @@ def load_local_excel_metrics(out_dir: str) -> dict:
 
     xlsx_files = sorted(glob.glob(os.path.join(out_dir, "*.xlsx")), key=_excel_sort_key, reverse=True)
     if not xlsx_files:
-        return {"source": None, "by_name": {}}
+        return {"source": None, "by_name": {}, "jt_hist": {}}
 
     try:
         import openpyxl
@@ -402,7 +403,7 @@ def load_local_excel_metrics(out_dir: str) -> dict:
             subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "openpyxl"])
             import openpyxl
         except Exception:
-            return {"source": None, "by_name": {}}
+            return {"source": None, "by_name": {}, "jt_hist": {}}
 
     for path in xlsx_files:
         try:
@@ -472,6 +473,7 @@ def load_local_excel_metrics(out_dir: str) -> dict:
             peak_top3_by_horse = {}
             pos1_by_horse = {}
             hidden_by_horse = {}
+            jt_hist = {}
             for row in rows_iter:
                 if not row or idx.get("馬名") is None:
                     continue
@@ -518,6 +520,19 @@ def load_local_excel_metrics(out_dir: str) -> dict:
                     pos_int = int(float(pos_raw))
                 except (TypeError, ValueError):
                     pass
+
+                if "騎師" in idx and "練馬師" in idx:
+                    j_clean = re.sub(r"\s*\([^)]*\)", "", str(row[idx["騎師"]] or "")).strip()
+                    t_clean = re.sub(r"\s*\([^)]*\)", "", str(row[idx["練馬師"]] or "")).strip()
+                    if j_clean and t_clean and j_clean not in ("-", "--") and t_clean not in ("-", "--"):
+                        rec = jt_hist.setdefault((j_clean, t_clean), {"runs": 0, "w": 0, "p2": 0, "p3": 0})
+                        rec["runs"] += 1
+                        if pos_int == 1:
+                            rec["w"] += 1
+                        elif pos_int == 2:
+                            rec["p2"] += 1
+                        elif pos_int == 3:
+                            rec["p3"] += 1
 
                 if "評分" in idx and row[idx["評分"]] not in (None, "", "-", "--"):
                     try:
@@ -594,11 +609,11 @@ def load_local_excel_metrics(out_dir: str) -> dict:
 
             wb.close()
             if by_name:
-                return {"source": os.path.basename(path), "by_name": by_name}
+                return {"source": os.path.basename(path), "by_name": by_name, "jt_hist": jt_hist}
         except Exception:
             continue
 
-    return {"source": None, "by_name": {}}
+    return {"source": None, "by_name": {}, "jt_hist": {}}
 
 
 def load_and_update_odds_history(date_slash: str, venue: str, races: list[dict], out_dir: str) -> dict:
@@ -1043,6 +1058,10 @@ def generate_html_report(date_slash: str, venue: str, races: list[dict], out_pat
 
     trainer_matrix_html = build_split_matrix_html(races, "trainer", "jockey", "練馬師分場表", "騎師簡稱")
     jockey_matrix_html = build_split_matrix_html(races, "jockey", "trainer", "騎師分場表", "練馬師簡稱")
+    jt_official = fetch_hkjc_jt_combo_stats()
+    jt_combo_html = build_jt_combo_stats_html(races, jt_official=jt_official, jt_hist=excel_data.get("jt_hist"))
+    pro_tables = load_pro_rank_tables(out_dir)
+    pro_rank_html = build_pro_rank_tab_html(pro_tables)
 
     html = f"""<!DOCTYPE html>
 <html lang="zh-HK">
@@ -1093,6 +1112,451 @@ def generate_html_report(date_slash: str, venue: str, races: list[dict], out_pat
         f.write(html)
 
 
+
+def fetch_hkjc_jt_combo_stats() -> dict:
+    """從香港賽馬會官方「騎練配對成績」頁面自動抓取最新 Excel，回傳 {(場次, 馬號): {win_rate, place_rate}}。"""
+    page_url = "https://racing.hkjc.com/zh-hk/local/page/jtcombo-debutants-statistics"
+    fallback_xlsx = "https://consvc.hkjc.com/-/media/Sites/JCRW/Page/content/Jockey-Trainer-Combo-and-Trainers-Debutants---CHI.xlsx"
+    try:
+        import openpyxl
+    except ImportError:
+        return {"period": "", "by_race_horse": {}}
+
+    xlsx_url = ""
+    try:
+        res = requests.get(page_url, headers=HEADERS, timeout=12)
+        if res.status_code == 200:
+            soup = BeautifulSoup(res.text, "html.parser")
+            for a in soup.find_all("a", href=True):
+                href = a["href"].strip()
+                if "jockey-trainer-combo" in href.lower() or (".xlsx" in href.lower() and "jt" in href.lower()):
+                    if href.startswith("http"):
+                        xlsx_url = href
+                    elif href.startswith("/"):
+                        xlsx_url = "https://racing.hkjc.com" + href
+                    break
+    except Exception:
+        pass
+
+    if not xlsx_url:
+        xlsx_url = fallback_xlsx
+
+    try:
+        resp = requests.get(xlsx_url, headers=HEADERS, timeout=15)
+        if resp.status_code != 200 or not resp.content:
+            return {"period": "", "by_race_horse": {}}
+        wb = openpyxl.load_workbook(io.BytesIO(resp.content), data_only=True, read_only=True)
+        ws = wb.active
+        rows = list(ws.iter_rows(values_only=True))
+        wb.close()
+    except Exception:
+        return {"period": "", "by_race_horse": {}}
+
+    period = ""
+    race_hdr_idx = None
+    for idx_r, row in enumerate(rows[:20]):
+        row_texts = [str(c).strip() if c is not None else "" for c in row]
+        joined = " ".join(row_texts)
+        if not period and "騎練配對成績" in joined:
+            m_p = re.search(r"騎練配對成績\s*[（(]([^）)]+)[）)]", joined)
+            if m_p:
+                period = m_p.group(1).strip()
+        if any("第一場" in t or "第1場" in t for t in row_texts):
+            race_hdr_idx = idx_r
+            break
+
+    if race_hdr_idx is None:
+        return {"period": period, "by_race_horse": {}}
+
+    zh_num = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10, "十一": 11, "十二": 12}
+    race_row = rows[race_hdr_idx]
+    sub_row = rows[race_hdr_idx + 1] if race_hdr_idx + 1 < len(rows) else ()
+
+    race_cols = []
+    for c_idx, cell in enumerate(race_row):
+        txt = str(cell or "").strip()
+        m_r = re.match(r"第(.+?)場", txt)
+        if not m_r:
+            continue
+        r_token = m_r.group(1).strip()
+        r_no = int(r_token) if r_token.isdigit() else zh_num.get(r_token)
+        if not r_no:
+            continue
+        no_col = c_idx - 1 if (c_idx > 0 and str(sub_row[c_idx - 1] if c_idx - 1 < len(sub_row) else "").strip() == "馬號") else None
+        win_col = None
+        place_col = None
+        for offset in range(0, 4):
+            sc = c_idx + offset
+            if sc >= len(sub_row):
+                break
+            stxt = str(sub_row[sc] or "").strip()
+            if stxt == "馬號" and no_col is None:
+                no_col = sc
+            elif "勝出" in stxt and win_col is None:
+                win_col = sc
+            elif "上名" in stxt and place_col is None:
+                place_col = sc
+        if win_col is not None or place_col is not None:
+            race_cols.append((r_no, no_col, win_col, place_col))
+
+    by_race_horse = {}
+    for row in rows[race_hdr_idx + 2:]:
+        if not row:
+            continue
+        first_txt = str(row[0] or "").strip()
+        if "最後更新" in first_txt or "初出馬" in first_txt:
+            break
+        row_no_fallback = int(first_txt) if first_txt.isdigit() else None
+        for r_no, no_col, win_col, place_col in race_cols:
+            h_no = None
+            if no_col is not None and no_col < len(row):
+                v = str(row[no_col] or "").strip()
+                if v.isdigit():
+                    h_no = int(v)
+            if h_no is None:
+                h_no = row_no_fallback
+            if h_no is None or not (1 <= h_no <= 14):
+                continue
+
+            def _to_pct(col_i):
+                if col_i is None or col_i >= len(row):
+                    return None
+                raw = row[col_i]
+                if raw in (None, "", "-", "--"):
+                    return None
+                try:
+                    val = float(str(raw).replace("%", "").strip())
+                    if val <= 1.0 and "%" not in str(raw):
+                        val *= 100.0
+                    return round(val, 1)
+                except (TypeError, ValueError):
+                    return None
+
+            w_pct = _to_pct(win_col)
+            p_pct = _to_pct(place_col)
+            if w_pct is not None or p_pct is not None:
+                by_race_horse[(r_no, h_no)] = {"win_rate": w_pct, "place_rate": p_pct}
+
+    return {"period": period, "by_race_horse": by_race_horse}
+
+
+def build_jt_combo_stats_html(races: list[dict], jt_official: dict | None = None, jt_hist: dict | None = None) -> str:
+    """生成手機版適用的「騎練統計表」HTML。"""
+    off_map = (jt_official or {}).get("by_race_horse", {})
+    off_period = (jt_official or {}).get("period", "")
+    hist_map = jt_hist or {}
+
+    combos = {}
+    for race in races:
+        r_no = race["race_no"]
+        for h in race["runners"]:
+            j_raw = str(h.get("jockey") or "").strip()
+            t_raw = str(h.get("trainer") or "").strip()
+            if not j_raw or not t_raw or j_raw in ("-", "--") or t_raw in ("-", "--"):
+                continue
+            j_clean = re.sub(r"\s*\([^)]*\)", "", j_raw).strip()
+            t_clean = re.sub(r"\s*\([^)]*\)", "", t_raw).strip()
+            key = (j_clean, t_clean)
+            entry = combos.setdefault(key, {
+                "jockey": j_clean,
+                "trainer": t_clean,
+                "horses": [],
+                "off_win": None,
+                "off_place": None,
+            })
+            entry["horses"].append((r_no, h["no"], h["name"]))
+            off_rec = off_map.get((r_no, h["no"]))
+            if off_rec:
+                if entry["off_win"] is None and off_rec.get("win_rate") is not None:
+                    entry["off_win"] = off_rec["win_rate"]
+                if entry["off_place"] is None and off_rec.get("place_rate") is not None:
+                    entry["off_place"] = off_rec["place_rate"]
+
+    rows_data = []
+    for key, item in combos.items():
+        h_rec = hist_map.get(key)
+        runs = h_rec["runs"] if h_rec else 0
+        w = h_rec["w"] if h_rec else 0
+        p2 = h_rec["p2"] if h_rec else 0
+        p3 = h_rec["p3"] if h_rec else 0
+        top3 = w + p2 + p3
+        hist_win_pct = round(w / runs * 100.0, 1) if runs > 0 else None
+        hist_place_pct = round(top3 / runs * 100.0, 1) if runs > 0 else None
+        rows_data.append({
+            **item,
+            "runs": runs, "w": w, "p2": p2, "p3": p3,
+            "hist_win_pct": hist_win_pct, "hist_place_pct": hist_place_pct,
+        })
+
+    rows_data.sort(key=lambda x: (
+        -len(x["horses"]),
+        -(x["off_place"] if x["off_place"] is not None else -1.0),
+        -(x["off_win"] if x["off_win"] is not None else -1.0),
+        -(x["hist_place_pct"] if x["hist_place_pct"] is not None else -1.0),
+        -x["runs"],
+    ))
+
+    tbody_rows = []
+    for d in rows_data:
+        cnt = len(d["horses"])
+        cnt_badge = (
+            f'<span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">{cnt}場</span>'
+            if cnt >= 2 else f'<span class="text-[11px] text-slate-500">{cnt}場</span>'
+        )
+        horse_chips = " ".join(
+            f'<span class="inline-block bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5 text-[11px] mr-1 mb-0.5">R{rno} <b>{hno}.{hname}</b></span>'
+            for rno, hno, hname in d["horses"]
+        )
+        off_w_str = f'{d["off_win"]:.1f}%' if d["off_win"] is not None else "-"
+        off_p_str = f'{d["off_place"]:.1f}%' if d["off_place"] is not None else "-"
+        off_p_cls = "font-bold text-emerald-700" if (d["off_place"] is not None and d["off_place"] >= 40.0) else "font-semibold text-slate-800"
+        off_w_cls = "font-bold text-rose-700" if (d["off_win"] is not None and d["off_win"] >= 20.0) else "text-slate-700"
+        hist_str = (
+            f'{d["runs"]}次 · {d["w"]}冠{d["p2"]}亞{d["p3"]}季 · 上名{d["hist_place_pct"]:.0f}%'
+            if d["runs"] > 0 else '<span class="text-slate-400">-</span>'
+        )
+        tbody_rows.append(f"""
+        <tr class="border-b border-slate-100">
+          <td class="px-2 py-2 font-bold text-slate-900 whitespace-nowrap">{d["jockey"]}<div class="text-[11px] font-normal text-slate-500">{d["trainer"]}</div></td>
+          <td class="px-1.5 py-2 text-center whitespace-nowrap">{cnt_badge}</td>
+          <td class="px-2 py-2">{horse_chips}</td>
+          <td class="px-2 py-2 text-right whitespace-nowrap {off_w_cls}">{off_w_str}</td>
+          <td class="px-2 py-2 text-right whitespace-nowrap {off_p_cls}">{off_p_str}</td>
+          <td class="px-2 py-2 text-[11px] text-slate-700 whitespace-nowrap">{hist_str}</td>
+        </tr>""")
+
+    period_tag = f"官方統計：{off_period}" if off_period else "馬會官方即時統計"
+    return f"""
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-4">
+      <div class="bg-emerald-950 text-white px-3.5 py-2.5">
+        <h2 class="text-sm font-bold">騎練統計表（今日合作組合 · {len(rows_data)}組）</h2>
+        <p class="text-[11px] text-emerald-200 mt-0.5">{period_tag} · 往績樣本來自 Excel 近仗紀錄</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50 text-slate-600 text-[11px] border-b border-slate-200">
+            <tr>
+              <th class="px-2 py-2 whitespace-nowrap">騎師/練馬師</th>
+              <th class="px-1.5 py-2 text-center whitespace-nowrap">合作</th>
+              <th class="px-2 py-2 whitespace-nowrap">今日合作馬匹</th>
+              <th class="px-2 py-2 text-right whitespace-nowrap">勝出率</th>
+              <th class="px-2 py-2 text-right whitespace-nowrap">上名率</th>
+              <th class="px-2 py-2 whitespace-nowrap">往績樣本</th>
+            </tr>
+          </thead>
+          <tbody>{''.join(tbody_rows)}</tbody>
+        </table>
+      </div>
+    </section>
+    """
+
+
+def load_pro_rank_tables(out_dir: str) -> dict:
+    """自動掃描同資料夾內的《職業排位計算表*.xlsx》，讀取各場「第X場-實力馬」最右側的 5 個排名分析表。"""
+    def _pro_sort_key(p: str):
+        fn = os.path.basename(p)
+        m = re.search(r"(\d{1,2})[-_/](\d{1,2})[-_/](\d{4})", fn)
+        dt_val = 0
+        if m:
+            d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            if 1 <= mo <= 12 and 1 <= d <= 31:
+                dt_val = y * 10000 + mo * 100 + d
+        return (1 if "職業排位計算表" in fn else 0, dt_val, os.path.getmtime(p))
+
+    xlsx_files = sorted(glob.glob(os.path.join(out_dir, "*.xlsx")), key=_pro_sort_key, reverse=True)
+    if not xlsx_files:
+        return {"source": None, "races": {}}
+    try:
+        import openpyxl
+    except ImportError:
+        return {"source": None, "races": {}}
+
+    for path in xlsx_files:
+        try:
+            wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
+            target_sheets = []
+            for sname in wb.sheetnames:
+                m = re.match(r"^第(\d+)場-實力馬$", sname.strip())
+                if m:
+                    target_sheets.append((int(m.group(1)), sname))
+            if not target_sheets:
+                wb.close()
+                continue
+
+            races_map = {}
+            for r_no, sname in sorted(target_sheets):
+                ws = wb[sname]
+                rows = list(ws.iter_rows(values_only=True))
+                start_col = None
+                title_text = f"第{r_no}場 排名分析"
+                for row in rows[:15]:
+                    for c_i, val in enumerate(row):
+                        txt = str(val or "").strip()
+                        if "排名分析" in txt:
+                            title_text = txt
+                            if start_col is None:
+                                start_col = c_i
+                        if "①" in txt and "同程勝率排名" in txt:
+                            start_col = c_i
+                            break
+                    if start_col is not None and "①" in " ".join(str(x or "") for x in row):
+                        break
+                if start_col is None:
+                    continue
+
+                sections = []
+                cur_sec = None
+                for row in rows:
+                    if len(row) <= start_col:
+                        continue
+                    first_cell = str(row[start_col] or "").strip()
+                    if any(first_cell.startswith(sym) for sym in ("①", "②", "③", "④", "⑤")):
+                        if cur_sec:
+                            sections.append(cur_sec)
+                        cur_sec = {"heading": first_cell, "headers": [], "rows": []}
+                        continue
+                    if cur_sec is None:
+                        continue
+                    slice_vals = [row[c] if c < len(row) else None for c in range(start_col, start_col + 7)]
+                    while slice_vals and (slice_vals[-1] is None or str(slice_vals[-1]).strip() == ""):
+                        slice_vals.pop()
+                    if not slice_vals:
+                        if cur_sec["headers"] and cur_sec["rows"]:
+                            sections.append(cur_sec)
+                            cur_sec = None
+                        continue
+                    if not cur_sec["headers"]:
+                        if first_cell == "名":
+                            cur_sec["headers"] = [str(v or "").strip() for v in slice_vals]
+                        continue
+                    if first_cell and first_cell != "名":
+                        while len(slice_vals) < len(cur_sec["headers"]):
+                            slice_vals.append(None)
+                        cur_sec["rows"].append(slice_vals[:len(cur_sec["headers"])])
+
+                if cur_sec:
+                    sections.append(cur_sec)
+                if sections:
+                    races_map[r_no] = {"title": title_text, "sections": sections}
+
+            wb.close()
+            if races_map:
+                return {"source": os.path.basename(path), "races": races_map}
+        except Exception:
+            continue
+
+    return {"source": None, "races": {}}
+
+
+def _fmt_pro_cell(col_name: str, val) -> str:
+    if val is None:
+        return "—"
+    s = str(val).strip()
+    if s in ("", "-", "—", "--"):
+        return "—"
+    if col_name in ("勝出率", "入Q率", "上名率", "上仗落飛"):
+        try:
+            f = float(s.replace("%", ""))
+            if abs(f) <= 1.5 and "%" not in s:
+                f *= 100.0
+            return f"{f:.1f}%"
+        except (TypeError, ValueError):
+            return s
+    if col_name in ("最佳時間指", "最佳末段指"):
+        try:
+            f = float(s)
+            return f"{f:+.2f}" if f > 0 else f"{f:.2f}"
+        except (TypeError, ValueError):
+            return s
+    try:
+        f = float(s)
+        if f.is_integer():
+            return str(int(f))
+    except (TypeError, ValueError):
+        pass
+    return s
+
+
+def build_pro_rank_tab_html(pro_tables: dict | None = None) -> str:
+    """生成手機版適用的「實力馬排名表」HTML。"""
+    src_name = (pro_tables or {}).get("source")
+    races_map = (pro_tables or {}).get("races") or {}
+    if not races_map:
+        return """
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 text-center">
+          <h2 class="text-sm font-bold text-slate-800 mb-1.5">實力馬排名表（尚未載入）</h2>
+          <p class="text-xs text-slate-600">請將《職業排位計算表*.xlsx》（含「第X場-實力馬」分頁）上傳至 GitHub repo 並重新執行更新，呢一頁就會自動顯示每場 5 個排名分析表。</p>
+        </section>
+        """
+
+    jump_btns = " ".join(
+        f'<a href="#m-pro-race-{rno}" class="shrink-0 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900">第{rno}場</a>'
+        for rno in sorted(races_map.keys())
+    )
+
+    race_blocks = []
+    for rno in sorted(races_map.keys()):
+        rdata = races_map[rno]
+        sec_cards = []
+        for sec in rdata["sections"]:
+            hdrs = sec["headers"]
+            r_rows = sec["rows"]
+            th_html = "".join(
+                f'<th class="px-2 py-1.5 {"text-left" if h in ("馬名", "標記") else "text-center"} whitespace-nowrap">{h}</th>'
+                for h in hdrs
+            )
+            tr_list = []
+            if not r_rows:
+                tr_list.append(f'<tr><td colspan="{max(1, len(hdrs))}" class="px-2 py-2.5 text-center text-xs text-slate-400">今場無符合紀錄</td></tr>')
+            else:
+                for row_vals in r_rows:
+                    rank_val = str(row_vals[0] or "").strip() if row_vals else ""
+                    row_bg = "bg-emerald-50/80 font-semibold" if rank_val == "1" else ("bg-amber-50/70" if rank_val == "2" else ("bg-rose-50/60" if rank_val == "3" else ""))
+                    tds = []
+                    for c_i, col_name in enumerate(hdrs):
+                        raw_v = row_vals[c_i] if c_i < len(row_vals) else None
+                        fmt_v = _fmt_pro_cell(col_name, raw_v)
+                        align = "text-left font-semibold text-slate-900" if col_name in ("馬名", "標記") else "text-center text-slate-700"
+                        if col_name == "名":
+                            badge = {"1": "bg-emerald-600 text-white", "2": "bg-amber-500 text-white", "3": "bg-rose-500 text-white"}.get(fmt_v, "bg-slate-200 text-slate-700")
+                            cell_html = f'<span class="inline-block w-4 h-4 leading-4 rounded-full text-[10px] font-bold {badge}">{fmt_v}</span>'
+                        else:
+                            cell_html = fmt_v
+                        tds.append(f'<td class="px-2 py-1.5 {align} whitespace-nowrap">{cell_html}</td>')
+                    tr_list.append(f'<tr class="border-b border-slate-100 {row_bg}">{"".join(tds)}</tr>')
+
+            sec_cards.append(f"""
+            <div class="bg-slate-50/70 rounded-lg border border-slate-200 overflow-hidden mb-3 last:mb-0">
+              <div class="bg-slate-800 text-white px-3 py-1.5 text-xs font-bold">{sec["heading"]}</div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                  <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                    <tr>{th_html}</tr>
+                  </thead>
+                  <tbody class="bg-white">{''.join(tr_list)}</tbody>
+                </table>
+              </div>
+            </div>
+            """)
+
+        race_blocks.append(f"""
+        <section id="m-pro-race-{rno}" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-4">
+          <div class="bg-emerald-950 text-white px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-1">
+            <h3 class="text-sm font-bold">{rdata["title"]}</h3>
+            <span class="text-[10px] text-emerald-200">{src_name}</span>
+          </div>
+          <div class="p-3">{''.join(sec_cards)}</div>
+        </section>
+        """)
+
+    return f"""
+    <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">
+      {jump_btns}
+    </div>
+    {''.join(race_blocks)}
+    """
+
+
 def main():
     out_dir = os.path.dirname(os.path.abspath(__file__))
     date_slash, venue = detect_next_meeting()
@@ -1135,6 +1599,8 @@ def main():
         "races": races,
         "trainer_matrix_html": trainer_matrix_html,
         "jockey_matrix_html": jockey_matrix_html,
+        "jt_combo_html": jt_combo_html,
+        "pro_rank_html": pro_rank_html,
     }
     out_json = os.path.join(out_dir, "races.json")
     with open(out_json, "w", encoding="utf-8") as f:
