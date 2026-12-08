@@ -1058,10 +1058,6 @@ def generate_html_report(date_slash: str, venue: str, races: list[dict], out_pat
 
     trainer_matrix_html = build_split_matrix_html(races, "trainer", "jockey", "練馬師分場表", "騎師簡稱")
     jockey_matrix_html = build_split_matrix_html(races, "jockey", "trainer", "騎師分場表", "練馬師簡稱")
-    jt_official = fetch_hkjc_jt_combo_stats()
-    jt_combo_html = build_jt_combo_stats_html(races, jt_official=jt_official, jt_hist=excel_data.get("jt_hist"))
-    pro_tables = load_pro_rank_tables(out_dir)
-    pro_rank_html = build_pro_rank_tab_html(pro_tables)
 
     html = f"""<!DOCTYPE html>
 <html lang="zh-HK">
@@ -1587,6 +1583,10 @@ def main():
 
     trainer_matrix_html = build_split_matrix_html(races, "trainer", "jockey", "練馬師分場表", "騎師簡稱")
     jockey_matrix_html = build_split_matrix_html(races, "jockey", "trainer", "騎師分場表", "練馬師簡稱")
+    jt_official = fetch_hkjc_jt_combo_stats()
+    jt_combo_html = build_jt_combo_stats_html(races, jt_official=jt_official, jt_hist=excel_data.get("jt_hist"))
+    pro_tables = load_pro_rank_tables(out_dir)
+    pro_rank_html = build_pro_rank_tab_html(pro_tables)
 
     # Use HKT (UTC+8) timestamp
     hkt_now = (datetime.datetime.utcnow() + datetime.timedelta(hours=8)).strftime("%m-%d %H:%M")
