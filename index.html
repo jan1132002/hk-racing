@@ -161,19 +161,20 @@
 <div id="jc-tab-bar">
   <button id="jc-btn-pred" class="jc-tab-btn active" type="button" onclick="jcSwitchTab('pred')">賽馬預測</button>
   <button id="jc-btn-mf" class="jc-tab-btn" type="button" onclick="jcSwitchTab('mf')">跨池熱錢</button>
+  <button id="jc-btn-dist" class="jc-tab-btn" type="button" onclick="jcSwitchTab('dist')">熱錢分佈</button>
   <button id="jc-btn-bar" class="jc-tab-btn" type="button" onclick="jcSwitchTab('bar')">資金棒圖</button>
   <button id="jc-btn-delta" class="jc-tab-btn" type="button" onclick="jcSwitchTab('delta')">落飛比較</button>
-  <button id="jc-btn-dist" class="jc-tab-btn" type="button" onclick="jcSwitchTab('dist')">熱錢分佈</button>
 </div>
 <div id="jc-moneyflow-panel">
   
     <div class="mf-header">
       <h1>HKJC 跨池熱錢流向監察 — 沙田 (2026-12-20)</h1>
-      <p>最後更新：2026-12-20 18:49:37 ｜ 每 5 分鐘自動重整 ｜ 涵蓋：獨贏 (WIN)、位置 (PLA)、連贏 (QIN)、位置Q (QPL) 隱含資金佔比</p>
+      <p>最後更新：2026-12-20 19:00:26 ｜ 每 5 分鐘自動重整 ｜ 涵蓋：獨贏 (WIN)、位置 (PLA)、連贏 (QIN)、位置Q (QPL) 隱含資金佔比</p>
     </div>
+    <div id="mf-race-filter-bar" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center;"><button type="button" class="mf-rfilter-btn" data-target="all" onclick="mfFilterRace(this.dataset.target)" style="background:#0284c7;color:#fff;border:1px solid #38bdf8;padding:5px 11px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">全部場次</button><button type="button" class="mf-rfilter-btn" data-target="1" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 1 場</button><button type="button" class="mf-rfilter-btn" data-target="2" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 2 場</button><button type="button" class="mf-rfilter-btn" data-target="3" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 3 場</button><button type="button" class="mf-rfilter-btn" data-target="4" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 4 場</button><button type="button" class="mf-rfilter-btn" data-target="5" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 5 場</button><button type="button" class="mf-rfilter-btn" data-target="6" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 6 場</button><button type="button" class="mf-rfilter-btn" data-target="7" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 7 場</button><button type="button" class="mf-rfilter-btn" data-target="8" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 8 場</button><button type="button" class="mf-rfilter-btn" data-target="9" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 9 場</button><button type="button" class="mf-rfilter-btn" data-target="10" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 10 場</button><button type="button" class="mf-rfilter-btn" data-target="11" onclick="mfFilterRace(this.dataset.target)" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">第 11 場</button></div><script>function mfFilterRace(t){document.querySelectorAll(".mf-race-card").forEach(function(el){el.style.display=(t==="all"||el.getAttribute("data-mf-race")===String(t))?"":"none";});document.querySelectorAll(".mf-rfilter-btn").forEach(function(btn){var act=btn.getAttribute("data-target")===String(t);btn.style.background=act?"#0284c7":"#1e293b";btn.style.color=act?"#fff":"#e2e8f0";btn.style.borderColor=act?"#38bdf8":"#475569";});}</script>
     <div class="mf-card" style="border-left:4px solid #f59e0b;"><h2>🕒 賽前熱錢鎖定記錄（21:35 / 02:35）</h2><p style="color:#94a3b8;font-size:13px;margin:4px 0 0;">暫未到達 21:35（21:25–21:55）或 02:35（02:25–02:55）鎖定時段。請保持開住監察程式，到時會自動記低每場全部 🔥 跨池強熱錢馬匹。</p></div>
     
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="1">
           <h2>第 1 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 01,06 (4.3倍, +8.04%) / 06,07 (6.7倍, +6.81%) / 02,06 (3.9倍, +6.68%) / 04,06 (12.0倍, +3.12%) / 01,07 (38.0倍, +0.55%)</div>
@@ -339,7 +340,7 @@
           </div>
         </div>
         
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="2">
           <h2>第 2 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 01,13 (9.9倍, +5.83%) / 13,14 (14.0倍, +3.78%) / 11,13 (13.0倍, +2.60%) / 03,13 (29.0倍, +2.24%) / 12,13 (39.0倍, +1.61%)</div>
@@ -505,7 +506,7 @@
           </div>
         </div>
         
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="3">
           <h2>第 3 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 04,13 (12.0倍, +4.70%) / 04,11 (14.0倍, +4.56%) / 02,04 (6.1倍, +3.70%) / 02,13 (8.8倍, +3.48%) / 11,13 (22.0倍, +1.99%)</div>
@@ -671,7 +672,7 @@
           </div>
         </div>
         
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="4">
           <h2>第 4 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 05,06 (16.0倍, +3.71%) / 06,10 (19.0倍, +2.79%) / 01,06 (19.0倍, +1.84%) / 05,10 (30.0倍, +1.80%) / 06,09 (14.0倍, +1.77%)</div>
@@ -817,7 +818,7 @@
           </div>
         </div>
         
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="5">
           <h2>第 5 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 03,06 (7.1倍, +3.20%) / 06,12 (29.0倍, +1.61%) / 06,10 (15.0倍, +1.57%) / 03,12 (38.0倍, +1.48%) / 02,06 (6.0倍, +0.86%)</div>
@@ -963,7 +964,7 @@
           </div>
         </div>
         
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="6">
           <h2>第 6 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 03,06 (9.7倍, +5.07%) / 06,10 (14.0倍, +3.78%) / 03,10 (7.9倍, +2.94%) / 03,04 (27.0倍, +1.98%) / 07,10 (17.0倍, +1.68%)</div>
@@ -1129,7 +1130,7 @@
           </div>
         </div>
         
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="7">
           <h2>第 7 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 02,10 (14.0倍, +3.14%) / 02,06 (8.3倍, +3.06%) / 02,11 (13.0倍, +2.42%) / 06,11 (25.0倍, +1.62%) / 06,10 (25.0倍, +1.54%)</div>
@@ -1295,7 +1296,7 @@
           </div>
         </div>
         
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="8">
           <h2>第 8 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 03,13 (11.0倍, +6.48%) / 03,04 (8.1倍, +4.29%) / 03,08 (14.0倍, +4.21%) / 03,05 (14.0倍, +2.46%) / 04,13 (36.0倍, +2.00%)</div>
@@ -1461,7 +1462,7 @@
           </div>
         </div>
         
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="9">
           <h2>第 9 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 02,12 (4.4倍, +8.93%) / 01,02 (10.0倍, +1.37%) / 03,12 (51.0倍, +1.06%) / 06,12 (19.0倍, +1.04%) / 02,06 (23.0倍, +1.01%)</div>
@@ -1627,7 +1628,7 @@
           </div>
         </div>
         
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="10">
           <h2>第 10 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 07,12 (3.6倍, +16.04%) / 03,12 (12.0倍, +4.86%) / 11,12 (23.0倍, +2.74%) / 09,12 (11.0倍, +2.65%) / 03,07 (13.0倍, +1.76%)</div>
@@ -1773,7 +1774,7 @@
           </div>
         </div>
         
-        <div class="mf-card">
+        <div class="mf-card mf-race-card" data-mf-race="11">
           <h2>第 11 場 (沙田)</h2>
           <div class="mf-pool-summary">
             <div><strong>連贏熱錢急升 Top 5：</strong> 03,04 (14.0倍, +3.39%) / 05,12 (31.0倍, +1.48%) / 04,12 (45.0倍, +1.39%) / 04,08 (36.0倍, +1.39%) / 04,14 (32.0倍, +1.31%)</div>
@@ -1945,7 +1946,7 @@
   
     <div class="mf-header">
       <h1>四池資金棒棒圖 — 沙田 (2026-12-20)</h1>
-      <p>最後更新：2026-12-20 18:49:37 ｜ 按「獨贏＋位置＋連贏＋位置Q」隱含資金總佔比由高至低排列（滑鼠/長按棒條睇詳細數值）</p>
+      <p>最後更新：2026-12-20 19:00:26 ｜ 按「獨贏＋位置＋連贏＋位置Q」隱含資金總佔比由高至低排列（滑鼠/長按棒條睇詳細數值）</p>
       
     <div class="mf-legend">
       <span><i class="mf-dot mf-seg-win"></i>獨贏 (WIN)</span>
@@ -4692,7 +4693,7 @@
   
     <div class="mf-header">
       <h1>4項落飛總和比較 — 沙田 (2026-12-20)</h1>
-      <p>最後更新：2026-12-20 18:49:37 ｜ 按「今次 4 池總和 − 上一次截圖 4 池總和」由大至小排列（藍色＝原有佔比，深藍色＝新入落飛）</p>
+      <p>最後更新：2026-12-20 19:00:26 ｜ 按「今次 4 池總和 − 上一次截圖 4 池總和」由大至小排列（藍色＝原有佔比，深藍色＝新入落飛）</p>
       
     <div class="mf-legend">
       <span><i class="mf-dot mf-seg-base"></i>基礎藍色：上次截圖佔比</span>
@@ -7290,7 +7291,7 @@
   
     <div class="mfd-header">
       <h1>即時熱錢分佈圖 — 沙田 (2026-12-20)</h1>
-      <p>最後更新：2026-12-20 18:49:37 ｜ 由左至右按獨贏賠率排序（紅柱／紅圈＝熱錢急升重點，綠格＝連贏/位置Q上升，紅格＝急升）</p>
+      <p>最後更新：2026-12-20 19:00:26 ｜ 由左至右按獨贏賠率排序（紅柱／紅圈＝熱錢急升重點，綠格＝連贏/位置Q上升，紅格＝急升）</p>
       <div class="mf-jump-bar"><a class="mf-jump-btn" href="#mf-dist-r1">第1場</a> <a class="mf-jump-btn" href="#mf-dist-r2">第2場</a> <a class="mf-jump-btn" href="#mf-dist-r3">第3場</a> <a class="mf-jump-btn" href="#mf-dist-r4">第4場</a> <a class="mf-jump-btn" href="#mf-dist-r5">第5場</a> <a class="mf-jump-btn" href="#mf-dist-r6">第6場</a> <a class="mf-jump-btn" href="#mf-dist-r7">第7場</a> <a class="mf-jump-btn" href="#mf-dist-r8">第8場</a> <a class="mf-jump-btn" href="#mf-dist-r9">第9場</a> <a class="mf-jump-btn" href="#mf-dist-r10">第10場</a> <a class="mf-jump-btn" href="#mf-dist-r11">第11場</a></div>
     </div>
     
@@ -10401,14 +10402,14 @@
   <div class="max-w-7xl mx-auto">
     <header class="mb-4">
       <h1 class="text-xl font-bold text-emerald-950">香港賽馬預測報告</h1>
-      <p class="text-xs text-slate-600 mt-1">賽馬日：2026/12/20 · 馬場：沙田 (ST) · 快照次數：374 · 更新時間：2026-12-20 18:50</p>
-      <p class="text-xs text-emerald-800 font-semibold mt-1">📊 歷史回測（5 日 / 55 場）：首選勝率 7.3% · 首選上名率 36.4% ｜ 熱錢信號對照（11 場）：入三甲 4/11 (36%)</p>
+      <p class="text-xs text-slate-600 mt-1">賽馬日：2026/12/20 · 馬場：沙田 (ST) · 快照次數：376 · 更新時間：2026-12-20 19:01</p>
+      <p class="text-xs text-emerald-800 font-semibold mt-1">📊 歷史回測（6 日 / 66 場）：首選勝率 7.6% · 首選上名率 37.9%</p>
     </header>
     <div class="flex overflow-x-auto no-scrollbar gap-2 mb-4 pb-1 whitespace-nowrap">
       <button id="btn-tab-pred" onclick="switchTab('pred')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold shrink-0 bg-emerald-900 text-white shadow-sm cursor-pointer">逐場預測分析</button>
+      <button id="btn-tab-jt" onclick="switchTab('jt')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold shrink-0 bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer">騎練統計表</button>
       <button id="btn-tab-trainer" onclick="switchTab('trainer')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold shrink-0 bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer">練馬師分場表</button>
       <button id="btn-tab-jockey" onclick="switchTab('jockey')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold shrink-0 bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer">騎師分場表</button>
-      <button id="btn-tab-jt" onclick="switchTab('jt')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold shrink-0 bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer">騎練統計表</button>
       <button id="btn-tab-pro" onclick="switchTab('pro')" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-bold shrink-0 bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer">實力馬排名表</button>
     </div>
     <div id="tab-pred"><div id="pred-race-bar" class="bg-white rounded-xl border border-slate-200 shadow-sm p-2.5 mb-3 flex flex-wrap items-center gap-1.5"><span class="text-xs font-bold text-slate-600 mr-1 shrink-0">揀場數：</span><button type="button" data-race-btn="all" onclick="filterPredRace('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-900 text-white shadow-sm cursor-pointer">全部場次</button><button type="button" data-race-btn="1" onclick="filterPredRace(1)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第1場</button><button type="button" data-race-btn="2" onclick="filterPredRace(2)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第2場</button><button type="button" data-race-btn="3" onclick="filterPredRace(3)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第3場</button><button type="button" data-race-btn="4" onclick="filterPredRace(4)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第4場</button><button type="button" data-race-btn="5" onclick="filterPredRace(5)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第5場</button><button type="button" data-race-btn="6" onclick="filterPredRace(6)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第6場</button><button type="button" data-race-btn="7" onclick="filterPredRace(7)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第7場</button><button type="button" data-race-btn="8" onclick="filterPredRace(8)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第8場</button><button type="button" data-race-btn="9" onclick="filterPredRace(9)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第9場</button><button type="button" data-race-btn="10" onclick="filterPredRace(10)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第10場</button><button type="button" data-race-btn="11" onclick="filterPredRace(11)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">第11場</button></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4"><div class="bg-amber-50/90 border border-amber-300 rounded-xl p-3.5 shadow-sm"><div class="flex flex-wrap items-center justify-between gap-1 mb-2"><div class="font-bold text-sm text-amber-950">🎯 全日精選：三串四位置Q（1拖2 · 最穩健＋有分頭）</div><span class="text-[11px] px-2 py-0.5 rounded bg-amber-200 text-amber-950 font-semibold">3關位置Q過關 · 買三串四 (4注)</span></div><div class="space-y-1.5"><div class="py-1.5 px-2.5 rounded-lg bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-1.5 text-xs"><div><span class="font-bold text-emerald-900 mr-1.5">第 1 場</span><span class="font-bold text-rose-700">膽 6號 逍遙</span> <span class="text-slate-500">(1.4倍)</span><span class="mx-1.5 text-slate-400">拖</span><span class="font-semibold text-slate-800">1號 精算無雙、2號 星系之錶</span></div><span class="text-[11px] text-amber-800 font-mono">核心5項 · 腳均7.7倍</span></div><div class="py-1.5 px-2.5 rounded-lg bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-1.5 text-xs"><div><span class="font-bold text-emerald-900 mr-1.5">第 3 場</span><span class="font-bold text-rose-700">膽 2號 好好運</span> <span class="text-slate-500">(2.9倍)</span><span class="mx-1.5 text-slate-400">拖</span><span class="font-semibold text-slate-800">4號 常嚐發財、14號 飛來霸</span></div><span class="text-[11px] text-amber-800 font-mono">核心4項 · 腳均5.8倍</span></div><div class="py-1.5 px-2.5 rounded-lg bg-white border border-amber-200 flex flex-wrap items-center justify-between gap-1.5 text-xs"><div><span class="font-bold text-emerald-900 mr-1.5">第 5 場</span><span class="font-bold text-rose-700">膽 6號 正本善心</span> <span class="text-slate-500">(2.4倍)</span><span class="mx-1.5 text-slate-400">拖</span><span class="font-semibold text-slate-800">3號 肯佩斯、4號 天王星</span></div><span class="text-[11px] text-amber-800 font-mono">核心5項 · 腳均11.4倍</span></div></div></div><div class="bg-indigo-50/90 border border-indigo-300 rounded-xl p-3.5 shadow-sm"><div class="flex flex-wrap items-center justify-between gap-1 mb-2"><div class="font-bold text-sm text-indigo-950">🏆 六環彩心水（每關最多 2 隻 · 1–2 關單膽）</div><span class="text-[11px] px-2 py-0.5 rounded bg-indigo-200 text-indigo-950 font-semibold">共 2 口</span></div><div class="space-y-2"><div class="bg-white/90 border border-indigo-200 rounded-lg p-2.5"><div class="flex items-center justify-between gap-1 mb-1.5"><span class="font-bold text-xs text-indigo-950">第一口六環彩（R1–R6）</span><span class="text-[11px] font-mono text-indigo-700 font-bold">共 16 注</span></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R1</span><b>6</b> 逍遙 / <b>1</b> 精算無雙</div><span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">2隻</span></div><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R2</span><b>14</b> 快樂老撾 / <b>13</b> 神駒馬靈</div><span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">2隻</span></div><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R3</span><b>2</b> 好好運</div><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">單膽</span></div><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R4</span><b>9</b> 大浪園田 / <b>6</b> 勝在當下</div><span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">2隻</span></div><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R5</span><b>6</b> 正本善心</div><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">單膽</span></div><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R6</span><b>3</b> 錶之光速 / <b>10</b> 成就非凡</div><span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">2隻</span></div></div></div><div class="bg-white/90 border border-indigo-200 rounded-lg p-2.5"><div class="flex items-center justify-between gap-1 mb-1.5"><span class="font-bold text-xs text-indigo-950">第二口六環彩（R6–R11）</span><span class="text-[11px] font-mono text-indigo-700 font-bold">共 16 注</span></div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R6</span><b>3</b> 錶之光速 / <b>10</b> 成就非凡</div><span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">2隻</span></div><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R7</span><b>2</b> 紫荊飛躍</div><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">單膽</span></div><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R8</span><b>3</b> 一世美麗 / <b>7</b> 空中霸王</div><span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">2隻</span></div><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R9</span><b>12</b> 手機錶能</div><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">單膽</span></div><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R10</span><b>7</b> 正本巨星 / <b>12</b> 跨境寶馬</div><span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">2隻</span></div><div class="py-1 px-2 rounded bg-white border border-indigo-100 flex items-center justify-between gap-2 text-xs"><div class="whitespace-nowrap"><span class="font-bold text-indigo-900 mr-1.5">R11</span><b>5</b> 嵐臣 / <b>4</b> 友瑩亮</div><span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">2隻</span></div></div></div></div></div></div>
