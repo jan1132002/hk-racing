@@ -168,12 +168,13 @@
   <button id="jc-btn-mf" class="jc-tab-btn" type="button" onclick="jcSwitchTab('mf')">跨池熱錢</button>
   <button id="jc-btn-dist" class="jc-tab-btn" type="button" onclick="jcSwitchTab('dist')">熱錢分佈</button>
   <button id="jc-btn-speed" class="jc-tab-btn" type="button" onclick="jcSwitchTab('speed')">時間實力</button>
+  <button id="jc-btn-today" class="jc-tab-btn" type="button" onclick="jcSwitchTab('today')">今仗實力</button>
 </div>
 <div id="jc-moneyflow-panel">
   
     <div class="mf-header">
       <h1>HKJC 跨池熱錢流向監察 — 跑馬地 (2026-12-29)</h1>
-      <p>最後更新：2026-12-27 20:35:59 ｜ 每 5 分鐘自動重整 ｜ 涵蓋：獨贏 (WIN)、位置 (PLA)、連贏 (QIN)、位置Q (QPL) 隱含資金佔比</p>
+      <p>最後更新：2026-12-27 20:42:18 ｜ 每 5 分鐘自動重整 ｜ 涵蓋：獨贏 (WIN)、位置 (PLA)、連贏 (QIN)、位置Q (QPL) 隱含資金佔比</p>
     </div>
     
     <div class="mf-card" style="border-left:4px solid #f59e0b;"><h2>🕒 賽前鎖定記錄（21:35 / 02:35 6大熱門 ＋ 🔥 跨池強熱錢）</h2><p style="color:#94a3b8;font-size:13px;margin:4px 0 0;">暫未到達 21:35（21:25–21:55）或 02:35（02:25–02:55）鎖定時段。請保持開住監察程式，到時會自動記低每場「最熱 6 隻馬」及全部 🔥 跨池強熱錢馬匹。</p></div>
@@ -184,12 +185,153 @@
   
     <div class="mfd-header">
       <h1>即時熱錢分佈圖 — 跑馬地 (2026-12-29)</h1>
-      <p>最後更新：2026-12-27 20:35:59 ｜ 由左至右按獨贏賠率排序（<b style="color:#dc2626">紅柱／紅帽</b>＝急升熱錢落飛，灰柱＝平穩，柱頂 <b>▲+X%</b>＝即時淨增量，底列 <b>▲變化</b>＝獨贏佔比升跌）</p>
+      <p>最後更新：2026-12-27 20:42:18 ｜ 由左至右按獨贏賠率排序（<b style="color:#dc2626">紅柱／紅帽</b>＝急升熱錢落飛，灰柱＝平穩，柱頂 <b>▲+X%</b>＝即時淨增量，底列 <b>▲變化</b>＝獨贏佔比升跌）</p>
       <div class="mf-jump-bar"></div>
     </div>
     
     
 </div>
+<div id="jc-today-panel" style="display:none;max-width:1280px;margin:0 auto;padding:12px 10px;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:14px;">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+      <div>
+        <div style="font-size:16px;font-weight:700;color:#f8fafc;">🐎 今仗實力（按場次對照各駒最佳時間 / 末段衝力）</div>
+        <div id="tc-subtitle" style="font-size:11px;color:#94a3b8;margin-top:2px;">自動讀取 hkjc_today_card.js ＋ hkjc_speed_db.js</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <label style="font-size:12px;color:#cbd5e1;display:flex;align-items:center;gap:4px;cursor:pointer;">
+          <input id="tc-same-dist" type="checkbox" checked onchange="tcRender()" /> 只計同程 (±200m)
+        </label>
+        <select id="tc-sort" onchange="tcRender()" style="background:#1e293b;color:#f1f5f9;border:1px solid #475569;border-radius:6px;padding:5px 8px;font-size:12px;">
+          <option value="auto">自動排序（≤1400m看時間 / ≥1600m看末段）</option>
+          <option value="t_idx">按總時間指數高至低</option>
+          <option value="l_idx">按末段衝力高至低</option>
+          <option value="ab">按純實力分高至低</option>
+          <option value="no">按馬號順序</option>
+        </select>
+      </div>
+    </div>
+    <div id="tc-race-btns" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
+    <div id="tc-content" style="display:flex;flex-direction:column;gap:14px;"></div>
+  </div>
+</div>
+<script src="hkjc_today_card.js"></script>
+<script>
+  window._tcSelectedRace = 0;
+  window.tcSelectRace = function(rno) {
+    window._tcSelectedRace = rno;
+    window.tcRender();
+  };
+  window.tcRender = function() {
+    var btns = document.getElementById('tc-race-btns');
+    var box = document.getElementById('tc-content');
+    var sub = document.getElementById('tc-subtitle');
+    if (!btns || !box) return;
+    if (!window.HKJC_TODAY_CARD || !window.HKJC_TODAY_CARD.races) {
+      box.innerHTML = '<div style="padding:16px;color:#fbbf24;font-size:13px;">⚠️ 暫未搵到 hkjc_today_card.js，請先用新版 hkjc_racing_v3.py 跑一次。</div>';
+      return;
+    }
+    var card = window.HKJC_TODAY_CARD;
+    if (sub) sub.textContent = '賽馬日：' + (card.date || '') + ' (' + (card.venue || '') + ') · 自動對照職業數據庫時間 / 末段紀錄';
+    var dbRows = (window.HKJC_SPEED_DB && window.HKJC_SPEED_DB.rows) ? window.HKJC_SPEED_DB.rows : [];
+    var byName = {};
+    for (var i = 0; i < dbRows.length; i++) {
+      var rr = dbRows[i];
+      var nm = rr[4];
+      if (!byName[nm]) byName[nm] = [];
+      byName[nm].push(rr);
+    }
+    var bHtml = ['<button type="button" onclick="tcSelectRace(0)" style="padding:5px 11px;border-radius:8px;border:1px solid ' + (window._tcSelectedRace===0?'#38bdf8':'#475569') + ';background:' + (window._tcSelectedRace===0?'#0284c7':'#1e293b') + ';color:#fff;font-size:12px;font-weight:700;cursor:pointer;">全部場次</button>'];
+    for (var k = 0; k < card.races.length; k++) {
+      var rc = card.races[k];
+      var act = (window._tcSelectedRace === rc.no);
+      bHtml.push('<button type="button" onclick="tcSelectRace(' + rc.no + ')" style="padding:5px 11px;border-radius:8px;border:1px solid ' + (act?'#38bdf8':'#475569') + ';background:' + (act?'#0284c7':'#1e293b') + ';color:#fff;font-size:12px;font-weight:700;cursor:pointer;">第' + rc.no + '場</button>');
+    }
+    btns.innerHTML = bHtml.join('');
+
+    var onlySame = (document.getElementById('tc-same-dist') || {}).checked;
+    var sortMode = (document.getElementById('tc-sort') || {}).value || 'auto';
+    var out = [];
+    for (var rIdx = 0; rIdx < card.races.length; rIdx++) {
+      var r = card.races[rIdx];
+      if (window._tcSelectedRace !== 0 && window._tcSelectedRace !== r.no) continue;
+      var effSort = sortMode;
+      if (effSort === 'auto') effSort = (r.dist >= 1600 ? 'l_idx' : 't_idx');
+      var enriched = [];
+      for (var hi = 0; hi < (r.horses || []).length; hi++) {
+        var h = r.horses[hi];
+        var runs = byName[h.name] || [];
+        var filt = runs;
+        if (onlySame && r.dist > 0) {
+          var near = [];
+          for (var xi = 0; xi < runs.length; xi++) {
+            if (Math.abs(Number(runs[xi][2]) - Number(r.dist)) <= 200) near.push(runs[xi]);
+          }
+          if (near.length > 0) filt = near;
+        }
+        var bestT = null, bestTRow = null, bestL = null, bestLRow = null;
+        for (var yi = 0; yi < filt.length; yi++) {
+          var rx = filt[yi];
+          if (rx[9] !== '' && rx[9] !== null) {
+            var tv = Number(rx[9]);
+            if (bestT === null || tv > bestT) { bestT = tv; bestTRow = rx; }
+          }
+          if (rx[12] !== '' && rx[12] !== null) {
+            var lv = Number(rx[12]);
+            if (bestL === null || lv > bestL) { bestL = lv; bestLRow = rx; }
+          }
+        }
+        if (bestT === null && h.time_idx !== null && h.time_idx !== undefined) bestT = Number(h.time_idx);
+        if (bestL === null && h.fin_idx !== null && h.fin_idx !== undefined) bestL = Number(h.fin_idx);
+        enriched.push({ h: h, bestT: bestT, bestTRow: bestTRow, bestL: bestL, bestLRow: bestLRow });
+      }
+      enriched.sort(function(a, b) {
+        if (effSort === 'no') return a.h.no - b.h.no;
+        if (effSort === 'ab') return (b.h.ab || 0) - (a.h.ab || 0);
+        if (effSort === 'l_idx') return (b.bestL === null ? -999 : b.bestL) - (a.bestL === null ? -999 : a.bestL);
+        return (b.bestT === null ? -999 : b.bestT) - (a.bestT === null ? -999 : a.bestT);
+      });
+      var rowsHtml = [];
+      for (var ei = 0; ei < enriched.length; ei++) {
+        var e = enriched[ei];
+        var hh = e.h;
+        var bds = [];
+        if (hh.is_tgt) bds.push('<span style="background:#059669;color:#fff;border-radius:3px;padding:0 4px;font-size:10px;font-weight:700;margin-left:3px;">目標</span>');
+        if (hh.style) bds.push('<span style="background:#334155;color:#cbd5e1;border-radius:3px;padding:0 4px;font-size:10px;margin-left:3px;">' + hh.style + '</span>');
+        if (hh.kr) bds.push('<span style="color:#fcd34d;font-size:10px;font-weight:700;margin-left:3px;">' + hh.kr + '</span>');
+        if (hh.lrd) bds.push('<span style="color:#fda4af;font-size:10px;font-weight:700;margin-left:3px;">' + hh.lrd + '</span>');
+        var tHtml = e.bestT === null ? '-' : (e.bestT >= 0 ? '<span style="color:#34d399;font-weight:700;">+' + e.bestT.toFixed(2) + '</span>' : '<span style="color:#fb7185;">' + e.bestT.toFixed(2) + '</span>');
+        var lHtml = e.bestL === null ? '-' : (e.bestL >= 0 ? '<span style="color:#38bdf8;font-weight:700;">+' + e.bestL.toFixed(2) + '</span>' : '<span style="color:#94a3b8;">' + e.bestL.toFixed(2) + '</span>');
+        var tRef = e.bestTRow ? (e.bestTRow[1] + e.bestTRow[2] + ' 第' + e.bestTRow[3] + ' · ' + e.bestTRow[7] + ' (' + e.bestTRow[15] + ')') : '-';
+        var lRef = e.bestLRow ? (e.bestLRow[1] + e.bestLRow[2] + ' 第' + e.bestLRow[3] + ' · 末' + e.bestLRow[10] + ' (' + e.bestLRow[15] + ')') : '-';
+        var bg = (ei === 0 ? 'background:rgba(16,185,129,0.12);' : (ei < 3 ? 'background:rgba(56,189,248,0.06);' : ''));
+        rowsHtml.push('<tr style="border-bottom:1px solid #1e293b;' + bg + '">'
+          + '<td style="padding:6px;text-align:center;font-weight:700;color:#94a3b8;">' + (ei+1) + '</td>'
+          + '<td style="padding:6px;text-align:center;font-weight:700;">' + hh.no + '</td>'
+          + '<td style="padding:6px;white-space:nowrap;"><strong>' + hh.name + '</strong>' + bds.join('') + '</td>'
+          + '<td style="padding:6px;text-align:center;font-family:monospace;">' + (hh.ab ? hh.ab.toFixed(1) : '-') + '</td>'
+          + '<td style="padding:6px;text-align:center;font-family:monospace;">' + tHtml + '<div style="font-size:10px;color:#64748b;">' + tRef + '</div></td>'
+          + '<td style="padding:6px;text-align:center;font-family:monospace;">' + lHtml + '<div style="font-size:10px;color:#64748b;">' + lRef + '</div></td>'
+          + '<td style="padding:6px;text-align:center;white-space:nowrap;color:#cbd5e1;">' + (hh.cd || '-') + '</td>'
+          + '<td style="padding:6px;text-align:center;white-space:nowrap;color:#cbd5e1;">' + (hh.form || '-') + '</td>'
+          + '</tr>');
+      }
+      out.push('<div style="border:1px solid #334155;border-radius:10px;overflow:hidden;">'
+        + '<div style="background:#1e293b;padding:8px 12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;">'
+        + '<div style="font-weight:700;font-size:14px;color:#f8fafc;">第 ' + r.no + ' 場 · ' + r.venue + ' ' + r.surface + ' ' + r.dist + 'm · ' + r.cls + '</div>'
+        + '<div style="font-size:11px;color:#38bdf8;">目前排序：' + (effSort==='l_idx'?'末段衝力':(effSort==='t_idx'?'總時間指數':(effSort==='ab'?'純實力分':'馬號'))) + '</div>'
+        + '</div>'
+        + '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;">'
+        + '<thead><tr style="background:#0f172a;color:#94a3b8;border-bottom:1px solid #334155;">'
+        + '<th style="padding:6px;">排</th><th style="padding:6px;">馬號</th><th style="padding:6px;text-align:left;">馬名 / 標記</th>'
+        + '<th style="padding:6px;">純實力</th><th style="padding:6px;">最佳時間指數</th><th style="padding:6px;">最佳末段衝力</th>'
+        + '<th style="padding:6px;">同程</th><th style="padding:6px;">近績</th>'
+        + '</tr></thead><tbody>' + rowsHtml.join('') + '</tbody></table></div></div>');
+    }
+    box.innerHTML = out.join('');
+  };
+</script>
+
 <div id="jc-speed-panel" style="display:none;max-width:1280px;margin:0 auto;padding:12px 10px;color:#e2e8f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:14px;">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
@@ -337,21 +479,23 @@
     function getPredElements() {
       var all = Array.prototype.slice.call(document.body.children || []);
       return all.filter(function(el) {
-        return el.id !== 'jc-tab-bar' && el.id !== 'jc-moneyflow-panel' && el.id !== 'jc-dist-panel' && el.id !== 'jc-speed-panel' && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE';
+        return el.id !== 'jc-tab-bar' && el.id !== 'jc-moneyflow-panel' && el.id !== 'jc-dist-panel' && el.id !== 'jc-speed-panel' && el.id !== 'jc-today-panel' && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE';
       });
     }
     window.jcSwitchTab = function(tab) {
       var predEls = getPredElements();
       var mfPanel = document.getElementById('jc-moneyflow-panel');
       var spdPanel = document.getElementById('jc-speed-panel');
+      var tcPanel = document.getElementById('jc-today-panel');
       var deltaPanel = document.getElementById('jc-delta-panel');
       var distPanel = document.getElementById('jc-dist-panel');
       var btnPred = document.getElementById('jc-btn-pred');
       var btnMf = document.getElementById('jc-btn-mf');
       var btnSpd = document.getElementById('jc-btn-speed');
+      var btnTc = document.getElementById('jc-btn-today');
       var btnDelta = document.getElementById('jc-btn-delta');
       var btnDist = document.getElementById('jc-btn-dist');
-      var isMf = (tab === 'mf' || tab === 'dist' || tab === 'speed');
+      var isMf = (tab === 'mf' || tab === 'dist' || tab === 'speed' || tab === 'today');
       if (isMf) {
         predEls.forEach(function(el) {
           if (el.dataset.jcPrevDisplay === undefined) el.dataset.jcPrevDisplay = el.style.display || '';
@@ -360,6 +504,8 @@
         if (mfPanel) mfPanel.style.display = (tab === 'mf' ? 'block' : 'none');
         if (spdPanel) spdPanel.style.display = (tab === 'speed' ? 'block' : 'none');
         if (tab === 'speed' && window.spdRender) window.spdRender();
+        if (tcPanel) tcPanel.style.display = (tab === 'today' ? 'block' : 'none');
+        if (tab === 'today' && window.tcRender) window.tcRender();
         if (distPanel) distPanel.style.display = (tab === 'dist' ? 'block' : 'none');
       } else {
         predEls.forEach(function(el) {
@@ -367,11 +513,13 @@
         });
         if (mfPanel) mfPanel.style.display = 'none';
         if (spdPanel) spdPanel.style.display = 'none';
+        if (tcPanel) tcPanel.style.display = 'none';
         if (distPanel) distPanel.style.display = 'none';
       }
       if (btnPred) btnPred.classList.toggle('active', tab === 'pred');
       if (btnMf) btnMf.classList.toggle('active', tab === 'mf');
       if (btnSpd) btnSpd.classList.toggle('active', tab === 'speed');
+      if (btnTc) btnTc.classList.toggle('active', tab === 'today');
       if (btnDist) btnDist.classList.toggle('active', tab === 'dist');
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
@@ -382,7 +530,7 @@
   <div class="max-w-7xl mx-auto">
     <header class="mb-4">
       <h1 class="text-xl font-bold text-emerald-950">香港賽馬預測報告</h1>
-      <p class="text-xs text-slate-600 mt-1">賽馬日：2026/12/29 · 馬場：跑馬地 (HV) · 快照次數：0 · 更新時間：2026-12-27 20:35</p>
+      <p class="text-xs text-slate-600 mt-1">賽馬日：2026/12/29 · 馬場：跑馬地 (HV) · 快照次數：0 · 更新時間：2026-12-27 20:42</p>
       <p class="text-xs text-emerald-800 font-semibold mt-1">📊 歷史回測（4 日 / 40 場）：首選勝率 15.0% · 首選上名率 35.0%</p>
       <p class="text-xs text-sky-800 font-semibold mt-0.5">🧭 SpeedPRO 走疊（browser）：9/9 場（104 匹）</p>
       <p class="text-xs text-slate-600 mt-0.5">📈 已抓取 30 個賽馬日官方分段表｜總時間指數：102/108 匹｜末段衝力：102/108 匹｜班次紀錄：102/108 匹｜同程紀錄：104/108 匹｜全生涯班次：104/108 匹</p>
