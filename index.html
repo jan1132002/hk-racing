@@ -174,7 +174,7 @@
   
     <div class="mf-header">
       <h1>HKJC 跨池熱錢流向監察 — 跑馬地 (2026-12-29)</h1>
-      <p>最後更新：2026-12-27 20:48:22 ｜ 每 5 分鐘自動重整 ｜ 涵蓋：獨贏 (WIN)、位置 (PLA)、連贏 (QIN)、位置Q (QPL) 隱含資金佔比</p>
+      <p>最後更新：2026-12-27 20:50:58 ｜ 每 5 分鐘自動重整 ｜ 涵蓋：獨贏 (WIN)、位置 (PLA)、連贏 (QIN)、位置Q (QPL) 隱含資金佔比</p>
     </div>
     
     <div class="mf-card" style="border-left:4px solid #f59e0b;"><h2>🕒 賽前鎖定記錄（21:35 / 02:35 6大熱門 ＋ 🔥 跨池強熱錢）</h2><p style="color:#94a3b8;font-size:13px;margin:4px 0 0;">暫未到達 21:35（21:25–21:55）或 02:35（02:25–02:55）鎖定時段。請保持開住監察程式，到時會自動記低每場「最熱 6 隻馬」及全部 🔥 跨池強熱錢馬匹。</p></div>
@@ -185,7 +185,7 @@
   
     <div class="mfd-header">
       <h1>即時熱錢分佈圖 — 跑馬地 (2026-12-29)</h1>
-      <p>最後更新：2026-12-27 20:48:22 ｜ 由左至右按獨贏賠率排序（<b style="color:#dc2626">紅柱／紅帽</b>＝急升熱錢落飛，灰柱＝平穩，柱頂 <b>▲+X%</b>＝即時淨增量，底列 <b>▲變化</b>＝獨贏佔比升跌）</p>
+      <p>最後更新：2026-12-27 20:50:58 ｜ 由左至右按獨贏賠率排序（<b style="color:#dc2626">紅柱／紅帽</b>＝急升熱錢落飛，灰柱＝平穩，柱頂 <b>▲+X%</b>＝即時淨增量，底列 <b>▲變化</b>＝獨贏佔比升跌）</p>
       <div class="mf-jump-bar"></div>
     </div>
     
@@ -199,6 +199,8 @@
         <div id="tc-subtitle" style="font-size:11px;color:#94a3b8;margin-top:2px;">自動讀取 hkjc_today_card.js ＋ hkjc_speed_db.js</div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <button id="tc-view-best" type="button" onclick="tcSetView('best')" style="padding:5px 10px;border-radius:7px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">📊 最佳指數</button>
+        <button id="tc-view-last3" type="button" onclick="tcSetView('last3')" style="padding:5px 10px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer;">📋 近3仗明細</button>
         <label style="font-size:12px;color:#cbd5e1;display:flex;align-items:center;gap:4px;cursor:pointer;">
           <input id="tc-same-dist" type="checkbox" checked onchange="tcRender()" /> 只計同程 (±200m)
         </label>
@@ -218,6 +220,21 @@
 <script src="hkjc_today_card.js"></script>
 <script>
   window._tcSelectedRace = 0;
+  window._tcView = 'best';
+  window.tcSetView = function(v) {
+    window._tcView = v;
+    var bb = document.getElementById('tc-view-best');
+    var bl = document.getElementById('tc-view-last3');
+    if (bb && bl) {
+      bb.style.background = (v === 'best' ? '#0284c7' : '#1e293b');
+      bb.style.borderColor = (v === 'best' ? '#38bdf8' : '#475569');
+      bb.style.color = (v === 'best' ? '#fff' : '#cbd5e1');
+      bl.style.background = (v === 'last3' ? '#0284c7' : '#1e293b');
+      bl.style.borderColor = (v === 'last3' ? '#38bdf8' : '#475569');
+      bl.style.color = (v === 'last3' ? '#fff' : '#cbd5e1');
+    }
+    window.tcRender();
+  };
   window.tcSelectRace = function(rno) {
     window._tcSelectedRace = rno;
     window.tcRender();
@@ -291,6 +308,57 @@
         if (effSort === 'l_idx') return (b.bestL === null ? -999 : b.bestL) - (a.bestL === null ? -999 : a.bestL);
         return (b.bestT === null ? -999 : b.bestT) - (a.bestT === null ? -999 : a.bestT);
       });
+      if (window._tcView === 'last3') {
+        var l3Rows = [];
+        for (var hi3 = 0; hi3 < (r.horses || []).length; hi3++) {
+          var h3 = r.horses[hi3];
+          var allRuns3 = byName[h3.name] || [];
+          var last3 = allRuns3.slice(0, 3);
+          var metaTxt = (h3.age ? h3.age + '歲 · ' : '') + (h3.trainer || '-') + ' / ' + (h3.jockey || '-') + (h3.draw ? ' · ' + h3.draw + '檔' : '') + (h3.style ? ' · ' + h3.style : '');
+          var bds3 = [];
+          if (h3.is_tgt) bds3.push('<span style="background:#059669;color:#fff;border-radius:3px;padding:0 4px;font-size:10px;font-weight:700;margin-left:3px;">目標</span>');
+          if (h3.kr) bds3.push('<span style="color:#fcd34d;font-size:10px;font-weight:700;margin-left:3px;">' + h3.kr + '</span>');
+          if (h3.lrd) bds3.push('<span style="color:#fda4af;font-size:10px;font-weight:700;margin-left:3px;">' + h3.lrd + '</span>');
+          if (last3.length === 0) {
+            l3Rows.push('<tr style="border-bottom:1px solid #334155;">'
+              + '<td style="padding:6px;white-space:nowrap;"><strong>' + h3.no + '. ' + h3.name + '</strong>' + bds3.join('') + '<div style="font-size:10px;color:#94a3b8;">' + metaTxt + '</div></td>'
+              + '<td colspan="7" style="padding:6px;color:#64748b;text-align:center;">暫無近 3 仗賽績紀錄</td></tr>');
+          } else {
+            for (var li = 0; li < last3.length; li++) {
+              var rx3 = last3[li];
+              var posCls = rx3[3] === 1 ? 'color:#fbbf24;font-weight:700;' : (rx3[3] <= 3 ? 'color:#6ee7b7;font-weight:700;' : (rx3[3] <= 4 ? 'color:#c4b5fd;font-weight:700;' : 'color:#cbd5e1;'));
+              var ti3 = (rx3[9] === '' ? '-' : (Number(rx3[9]) >= 0 ? '<span style="color:#34d399;font-weight:700;">+' + Number(rx3[9]).toFixed(2) + '</span>' : '<span style="color:#fb7185;">' + Number(rx3[9]).toFixed(2) + '</span>'));
+              var lf3 = (rx3[12] === '' ? '-' : (Number(rx3[12]) >= 0 ? '<span style="color:#38bdf8;font-weight:700;">+' + Number(rx3[12]).toFixed(2) + '</span>' : '<span style="color:#94a3b8;">' + Number(rx3[12]).toFixed(2) + '</span>'));
+              var btm = (li === last3.length - 1 ? 'border-bottom:1px solid #334155;' : 'border-bottom:1px dashed #1e293b;');
+              l3Rows.push('<tr style="' + btm + (li === 0 ? 'background:rgba(30,41,59,0.35);' : '') + '">'
+                + (li === 0
+                  ? '<td rowspan="' + last3.length + '" style="padding:6px;vertical-align:top;white-space:nowrap;border-right:1px solid #1e293b;"><strong>' + h3.no + '. ' + h3.name + '</strong>' + bds3.join('') + '<div style="font-size:10px;color:#94a3b8;margin-top:2px;">' + metaTxt + '</div></td>'
+                  : '')
+                + '<td style="padding:5px 6px;text-align:center;color:#94a3b8;">上' + (li+1) + '</td>'
+                + '<td style="padding:5px 6px;text-align:center;white-space:nowrap;">' + rx3[1] + '</td>'
+                + '<td style="padding:5px 6px;text-align:center;white-space:nowrap;">' + rx3[2] + 'm</td>'
+                + '<td style="padding:5px 6px;text-align:center;' + posCls + '">' + rx3[3] + '</td>'
+                + '<td style="padding:5px 6px;text-align:center;font-family:monospace;">' + (rx3[7] || '-') + ' <small>(' + ti3 + ')</small></td>'
+                + '<td style="padding:5px 6px;text-align:center;font-family:monospace;">' + (rx3[10] === '' ? '-' : rx3[10]) + ' <small>(' + lf3 + ')</small></td>'
+                + '<td style="padding:5px 6px;text-align:center;white-space:nowrap;">' + (rx3[13] || '-') + ' <small style="color:#64748b;">' + rx3[15] + '</small></td>'
+                + '</tr>');
+            }
+          }
+        }
+        out.push('<div style="border:1px solid #334155;border-radius:10px;overflow:hidden;">'
+          + '<div style="background:#1e293b;padding:8px 12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;">'
+          + '<div style="font-weight:700;font-size:14px;color:#f8fafc;">第 ' + r.no + ' 場 · ' + r.venue + ' ' + r.surface + ' ' + r.dist + 'm · ' + r.cls + '</div>'
+          + '<div style="font-size:11px;color:#38bdf8;">📋 近 3 仗精簡明細（場地 / 路程 / 名次 / 跑法）</div>'
+          + '</div>'
+          + '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12px;">'
+          + '<thead><tr style="background:#0f172a;color:#94a3b8;border-bottom:1px solid #334155;">'
+          + '<th style="padding:6px;text-align:left;">馬匹 / 馬齡 / 練 / 騎 / 跑法</th>'
+          + '<th style="padding:6px;">近仗</th><th style="padding:6px;">場地</th><th style="padding:6px;">路程</th>'
+          + '<th style="padding:6px;">名次</th><th style="padding:6px;">時間 (指數)</th><th style="padding:6px;">末段 (衝力)</th>'
+          + '<th style="padding:6px;">跑法 / 日期</th>'
+          + '</tr></thead><tbody>' + l3Rows.join('') + '</tbody></table></div></div>');
+        continue;
+      }
       var rowsHtml = [];
       for (var ei = 0; ei < enriched.length; ei++) {
         var e = enriched[ei];
@@ -530,7 +598,7 @@
   <div class="max-w-7xl mx-auto">
     <header class="mb-4">
       <h1 class="text-xl font-bold text-emerald-950">香港賽馬預測報告</h1>
-      <p class="text-xs text-slate-600 mt-1">賽馬日：2026/12/29 · 馬場：跑馬地 (HV) · 快照次數：0 · 更新時間：2026-12-27 20:48</p>
+      <p class="text-xs text-slate-600 mt-1">賽馬日：2026/12/29 · 馬場：跑馬地 (HV) · 快照次數：0 · 更新時間：2026-12-27 20:50</p>
       <p class="text-xs text-emerald-800 font-semibold mt-1">📊 歷史回測（4 日 / 40 場）：首選勝率 15.0% · 首選上名率 35.0%</p>
       <p class="text-xs text-sky-800 font-semibold mt-0.5">🧭 SpeedPRO 走疊（browser）：9/9 場（104 匹）</p>
       <p class="text-xs text-slate-600 mt-0.5">📈 已抓取 30 個賽馬日官方分段表｜總時間指數：102/108 匹｜末段衝力：102/108 匹｜班次紀錄：102/108 匹｜同程紀錄：104/108 匹｜全生涯班次：104/108 匹</p>
